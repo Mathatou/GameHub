@@ -114,6 +114,7 @@ button:disabled {
 
 #results li {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
@@ -121,6 +122,14 @@ button:disabled {
     margin-bottom: 8px;
     padding: 10px 14px;
     border-radius: 8px;
+}
+
+#results li > button {
+    order: 1;
+}
+
+.entry-editor {
+    order: 2;
 }
 
 @media (max-width: 600px) {
@@ -140,4 +149,75 @@ button:disabled {
 
 .star.on{
     color: #f5c518;
+}
+
+
+.entry-editor {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex-basis: 100%;
+    gap: 16px;
+    padding: 16px;
+    background: #f8f9fc;
+    border: 1px solid #e1e4ec;
+    border-radius: 8px;
+}
+
+.entry-editor label,
+.rating,
+.group-size {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.entry-editor select {
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid #c8ccda;
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.rating {
+    gap: 4px;
+}
+
+.rating .star {
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.rating-stars {
+    display: flex;
+    gap: 4px;
+}
+
+.group-size {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.group-size button {
+    min-width: 38px;
+}
+
+.group-size span {
+    min-width: 32px;
+    text-align: center;
+    font-weight: 600;
+}
+
+@media (max-width: 480px) {
+    .entry-editor {
+        grid-template-columns: 1fr;
+    }
 }
