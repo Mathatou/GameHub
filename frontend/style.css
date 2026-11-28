@@ -133,3 +133,11 @@ button:disabled {
         max-height: 40vh;
     }
 }
+
+.star{
+    color: #6e6e6e;
+}
+
+.star.on{
+    color: #f5c518;
+}

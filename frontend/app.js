@@ -3,7 +3,8 @@ import {
   getRandomGame,
   getLibrary,
   removeGameFromLib,
-  addGameToLib
+  addGameToLib,
+  updateEntry
 } from "./api.js";
 
 import {
@@ -11,6 +12,11 @@ import {
   dismissNotification,
   notify
 } from "./notifications.js";
+
+
+import {
+  EntryEditor
+}from "./EntryEditor.js";
 
 const { createApp, ref, computed } = Vue;
 function describeGame(g) {
@@ -21,8 +27,9 @@ function describeGame(g) {
 
 // Component: one game card with its button
 const GameCard = {
-  props: ["game", "inLibrary", "pending", "libraryReady"],
+  props: ["game", "inLibrary", "pending", "libraryReady","editable"],
   emits: ["add", "remove"],
+  components: { EntryEditor },
   computed: {
     label() {
       return describeGame(this.game);
@@ -41,6 +48,7 @@ const GameCard = {
   template: `
     <li>
       <span>{{ label }}</span>
+      <entry-editor v-if="editable && game.status !== undefined" :game="game"></entry-editor>
       <button :disabled="pending || !libraryReady" @click="onClick">
         {{ pending
           ? (inLibrary ? "Removing..." : "Adding...")
@@ -221,7 +229,7 @@ createApp({
       players, maxTime, maxComplexity, source,
       games, listSource, randomGame, noRandom, message,
       libraryIds, pendingIds, libraryReady,
-      search, pickRandom, addGame, removeGame, describeGame,
+      search, pickRandom, addGame, removeGame,updateEntry, describeGame,
       lNotifications, dismissNotification, runNotificationAction,
     };
   },
