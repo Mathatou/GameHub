@@ -69,8 +69,21 @@ export const EntryEditor =
             preferred_group_size: this.game.preferred_group_size,
             category: this.game.category,
             },
+            confirmed: { 
+                status: this.game.status, 
+                my_rating : this.game.my_rating, 
+                preferred_group_size: this.game.preferred_group_size, 
+                category: this.game.category 
+            },
+            errors: { 
+                status: null, 
+                my_rating: null, 
+                preferred_group_size: null, 
+                category: null 
+            },
         };
     },
+    
     template:
         `
             <div class="entry-editor">
