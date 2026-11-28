@@ -27,7 +27,7 @@ export const EntryEditor =
 
             if (current === null)return;
 
-            if (current <= this.game.max_players) 
+            if (current >= this.game.min_players) 
                 this.sendChanges(current - 1,"preferred_group_size");
         
         },
@@ -47,7 +47,7 @@ export const EntryEditor =
                 this.sendChanges(current + 1,"preferred_group_size" );
         },
         
-        async setRating(n) 
+        setRating(n) 
         {
             this.sendChanges(n, 'my_rating');
         },
