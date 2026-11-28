@@ -107,4 +107,5 @@ def update_library(game_id: int, body : dict):
     max_players = int(game.iloc[0]["max_players"])
     return update_entry(game_id, (min_players, max_players),body)
 # Must stay last: serves the frontend at http://localhost:8000/
+app.mount("/image", StaticFiles(directory=BASE_DIR / "image"), name="images")
 app.mount("/", StaticFiles(directory=BASE_DIR / "frontend", html=True), name="frontend")
