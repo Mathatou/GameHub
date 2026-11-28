@@ -1,42 +1,64 @@
+import { updateEntry } from "./api.js";
+
 export const EntryEditor =
 {
     props: ["game"],
     methods:
     {
-        onMinusClick() {
-            if(this.displayed.preferred_group_size === null) return;
-            if(this.displayed.preferred_group_size > this.game.min_players) 
+        async sendChanges(value, field)
+        {
+            const acceptedFields = ['status', 'my_rating', 'preferred_group_size', 'category'];
+            if (!acceptedFields.includes(field))
             {
-                this.displayed.preferred_group_size--;
-            }
-        },
-        onPlusClick() {
-            if(this.displayed.preferred_group_size === null)
-            {
-                this.displayed.preferred_group_size = this.game.min_players;
+                console.error(`Invalid field "${field}" is of type ${typeof value}.`);
                 return;
             }
-            if(this.displayed.preferred_group_size < this.game.max_players) 
-            {
-                this.displayed.preferred_group_size++;
-            }
+            if (value === this.displayed[field]) return;   // no-op rule
+            this.displayed[field] = value;
+            const changes = { [field]: value };
+
+            const receipt = await updateEntry(this.game.id, changes);
+            console.log(`Updated ${field} for ${this.game.name} to ${value}, receipt: ${JSON.stringify(receipt)}`);
         },
-        setRating(n) 
+
+        onMinusClick() 
         {
-            if (n === this.displayed.my_rating) return;   // no-op rule
-            this.displayed.my_rating = n;
+            const current = this.displayed.preferred_group_size;
+
+            if (current === null)return;
+
+            if (current <= this.game.max_players) 
+                this.sendChanges(current - 1,"preferred_group_size");
+        
+        },
+        onPlusClick() 
+        {
+            const current = this.displayed.preferred_group_size;
+
+            if (current === null) {
+                this.sendChanges(
+                    this.game.min_players,
+                    "preferred_group_size"
+                );
+                return;
+            }
+
+            if (current < this.game.max_players)
+                this.sendChanges(current + 1,"preferred_group_size" );
+        },
+        
+        async setRating(n) 
+        {
+            this.sendChanges(n, 'my_rating');
         },
         setStatus(s)
         {
-            if (s === this.displayed.status) return;   // no-op rule
-            this.displayed.status = s;
+            this.sendChanges(s, 'status');
         },
         setCategory(c)
         {
-            if (c === this.displayed.category) return;   // no-op rule
-            this.displayed.category = c;
+            this.sendChanges(c, 'category');
         },
-
     },
     data() 
     {
@@ -79,9 +101,9 @@ export const EntryEditor =
                 </div>
 
                 <div class="group-size">Preferred group size
-                    <button :disabled="game.min_players >= displayed.preferred_group_size" @click="onMinusClick"> - </button>
+                    <button :disabled="displayed.preferred_group_size === null || game.min_players >= displayed.preferred_group_size" @click="onMinusClick"> - </button>
                     <span>{{ displayed.preferred_group_size ?? '---'}}</span>
-                    <button :disabled="game.max_players <= displayed.preferred_group_size" @click="onPlusClick"> + </button>
+                    <button :disabled="displayed.preferred_group_size !== null && game.max_players <= displayed.preferred_group_size" @click="onPlusClick"> + </button>
                 </div>
             </div>
 
