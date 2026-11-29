@@ -10,7 +10,7 @@ class Receipt {
 }
 
 // Helper function
-// For functions : addGameToLib, removeGameFromLib, getGame, getRandomGame, getLibrary, updateLibrary, updatePreferences
+// For functions : addGameToLib, removeGameFromLib, getGame, getRandomGame, getLibrary, updateEntry, updatePreferences
 // Makes an HTTP request to the specified URL with the given options and returns a Receipt object.
 // If the request fails or the response is not valid JSON, the Receipt will contain an error message.
 // The receipt is returned with the status code, data (if any), and error message (if any).
@@ -59,7 +59,7 @@ async function request(url, options = {}) {
     return new Receipt(response.status, data, errorMessage);
 }
 
-export function updateLibrary(gameId,body)
+export function updateEntry(gameId,body)
 {
     return request(`/library/${gameId}`, 
         { 

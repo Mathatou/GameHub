@@ -4,7 +4,7 @@ import {
   getLibrary,
   removeGameFromLib,
   addGameToLib,
-  updateLibrary,
+  updateEntry,
   updatePreferences
 } from "./api.js";
 
@@ -293,7 +293,7 @@ createApp({
       players, maxTime, maxComplexity, source, includeHidden,
       games, listSource, randomGame, noRandom, message,
       libraryIds, pendingIds, preferencePendingIds, libraryReady,
-      search, pickRandom, addGame, removeGame, updatePreference, updateLibrary, describeGame,
+      search, pickRandom, addGame, removeGame, updatePreference, updateEntry, describeGame,
       lNotifications, dismissNotification, runNotificationAction,
     };
   },
