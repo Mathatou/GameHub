@@ -4,7 +4,6 @@ import {
   getLibrary,
   removeGameFromLib,
   addGameToLib,
-  updateEntry
 } from "./api.js";
 
 import {

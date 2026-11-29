@@ -2,7 +2,7 @@
 // Changes display immediately; successful responses confirm them, while failures roll back only
 // when no newer value for that field is waiting.
 import { updateEntry } from "./api.js";
-import { lNotifications, dismissNotification, notify } from "./notifications.js";
+import { notify } from "./notifications.js";
 export const EntryEditor =
 {
     props: ["game"],
