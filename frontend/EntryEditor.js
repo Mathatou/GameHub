@@ -1,3 +1,6 @@
+// Per-card editor: accepts the game prop, emits not-in-library on a 404, and saves through updateEntry.
+// Changes display immediately; successful responses confirm them, while failures roll back only
+// when no newer value for that field is waiting.
 import { updateEntry } from "./api.js";
 import { lNotifications, dismissNotification, notify } from "./notifications.js";
 export const EntryEditor =
@@ -24,7 +27,6 @@ export const EntryEditor =
             const acceptedFields = ['status', 'my_rating', 'preferred_group_size', 'category'];
             if (!acceptedFields.includes(field))
                 {
-                    console.error(`Invalid field "${field}" is of type ${typeof value}.`);
                     return;
                 }
             const changes = { [field]: value };
@@ -32,7 +34,6 @@ export const EntryEditor =
             const receipt = await updateEntry(this.game.id, changes);
             if(receipt.ok)
             {
-                console.log(`receipt : ok `);
                 for(const f of acceptedFields)
                 {
                     this.confirmed[f] = receipt.data[f];
@@ -58,12 +59,8 @@ export const EntryEditor =
                 {
                     this.errors[field] = this.getErrorMessage(receipt);
                     this.displayed[field] = this.confirmed[field];
-                    console.log(`Failed to update ${field} for ${this.game.name}, receipt: ${JSON.stringify(receipt)}`);
-                    console.log(`Reverting ${field} for ${this.game.name} to ${this.confirmed[field]}`);
-                    console.log(`errors: ${JSON.stringify(this.errors)}`);
                 }
             }
-            // console.log(`Updated ${field} for ${this.game.name} to ${value}, receipt: ${JSON.stringify(receipt)}`);
         },
         requestChange(value, field)
         {
@@ -195,7 +192,7 @@ export const EntryEditor =
                 <div class="editor-field">
                     <div class="group-size">Preferred group size
                         <button :disabled="displayed.preferred_group_size === null || game.min_players >= displayed.preferred_group_size" @click="onMinusClick"> - </button>
-                        <span>{{ displayed.preferred_group_size ?? '---'}}</span>
+                        <span>{{ displayed.preferred_group_size ?? '-'}}</span>
                         <button :disabled="displayed.preferred_group_size !== null && game.max_players <= displayed.preferred_group_size" @click="onPlusClick"> + </button>
                     </div>
                     <small class="field-error" v-if="errors.preferred_group_size">{{ errors.preferred_group_size }}</small>

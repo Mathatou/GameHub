@@ -236,7 +236,7 @@ createApp({
       players, maxTime, maxComplexity, source,
       games, listSource, randomGame, noRandom, message,
       libraryIds, pendingIds, libraryReady,
-      search, pickRandom, addGame, removeGame,updateEntry, describeGame,
+      search, pickRandom, addGame, removeGame, describeGame,
       lNotifications, dismissNotification, runNotificationAction,handleGameNotInLibrary,
     };
   },
