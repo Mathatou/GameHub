@@ -8,6 +8,7 @@ export const EntryEditor =
         async sendChanges(value, field)
         {
             const acceptedFields = ['status', 'my_rating', 'preferred_group_size', 'category'];
+            this.errors[field] = null;
             if (!acceptedFields.includes(field))
             {
                 console.error(`Invalid field "${field}" is of type ${typeof value}.`);
@@ -18,7 +19,20 @@ export const EntryEditor =
             const changes = { [field]: value };
 
             const receipt = await updateEntry(this.game.id, changes);
-            console.log(`Updated ${field} for ${this.game.name} to ${value}, receipt: ${JSON.stringify(receipt)}`);
+            if(receipt.ok)
+            {
+                console.log(`receipt : ok `);
+                this.confirmed[field] = this.displayed[field];
+                this.errors[field] = null;
+            }
+            else
+            {
+                this.errors[field] = `Failed to update ${field} for ${this.game.name}.`;
+                console.log(`Failed to update ${field} for ${this.game.name}, receipt: ${JSON.stringify(receipt)}`);
+                console.log(`Reverting ${field} for ${this.game.name} to ${this.confirmed[field]}`);
+                this.displayed[field] = this.confirmed[field];
+            }
+            // console.log(`Updated ${field} for ${this.game.name} to ${value}, receipt: ${JSON.stringify(receipt)}`);
         },
 
         onMinusClick() 
@@ -87,36 +101,48 @@ export const EntryEditor =
     template:
         `
             <div class="entry-editor">
-                <label>Status
-                    <select :value ="displayed.status" @change="setStatus($event.target.value)">
-                        <option value="to_play">To Play</option> 
-                        <option value="played">Played</option>
-                        <option value="loaned">Loaned</option>
-                    </select>
-                </label>
-
-                <label>Category
-                    <select :value="displayed.category ?? ''" @change="setCategory($event.target.value)">
-                        <option value="" :disabled="true">Choose a category...</option>
-                        <option value="solo">Solo</option> 
-                        <option value="friends">Friends</option>
-                        <option value="party">Party</option>
-                        <option value="family">Family</option>
-                    </select>
-                </label>
-
-                <div class="rating">My rating
-                    <span class="rating-stars">
-                        <span v-for="n in 5" :key="n"
-                            class="star" @click="setRating(n)"
-                            :class="{ on: n <= (displayed.my_rating ?? 0) }"> ★ </span>
-                    </span>
+                <div class="editor-field">
+                    <label>Status
+                        <select :value ="displayed.status" @change="setStatus($event.target.value)">
+                            <option value="to_play">To Play</option>
+                            <option value="played">Played</option>
+                            <option value="loaned">Loaned</option>
+                        </select>
+                    </label>
+                    <small class="field-error" v-if="errors.status">{{ errors.status }}</small>
                 </div>
 
-                <div class="group-size">Preferred group size
-                    <button :disabled="displayed.preferred_group_size === null || game.min_players >= displayed.preferred_group_size" @click="onMinusClick"> - </button>
-                    <span>{{ displayed.preferred_group_size ?? '---'}}</span>
-                    <button :disabled="displayed.preferred_group_size !== null && game.max_players <= displayed.preferred_group_size" @click="onPlusClick"> + </button>
+                <div class="editor-field">
+                    <label>Category
+                        <select :value="displayed.category ?? ''" @change="setCategory($event.target.value)">
+                            <option value="" :disabled="true">Choose a category...</option>
+                            <option value="solo">Solo</option>
+                            <option value="friends">Friends</option>
+                            <option value="party">Party</option>
+                            <option value="family">Family</option>
+                        </select>
+                    </label>
+                    <small class="field-error" v-if="errors.category">{{ errors.category }}</small>
+                </div>
+
+                <div class="editor-field">
+                    <div class="rating">My rating
+                        <span class="rating-stars">
+                            <span v-for="n in 5" :key="n"
+                                class="star" @click="setRating(n)"
+                                :class="{ on: n <= (displayed.my_rating ?? 0) }"> ★ </span>
+                        </span>
+                    </div>
+                    <small class="field-error" v-if="errors.my_rating">{{ errors.my_rating }}</small>
+                </div>
+
+                <div class="editor-field">
+                    <div class="group-size">Preferred group size
+                        <button :disabled="displayed.preferred_group_size === null || game.min_players >= displayed.preferred_group_size" @click="onMinusClick"> - </button>
+                        <span>{{ displayed.preferred_group_size ?? '---'}}</span>
+                        <button :disabled="displayed.preferred_group_size !== null && game.max_players <= displayed.preferred_group_size" @click="onPlusClick"> + </button>
+                    </div>
+                    <small class="field-error" v-if="errors.preferred_group_size">{{ errors.preferred_group_size }}</small>
                 </div>
             </div>
 
