@@ -28,7 +28,7 @@ function describeGame(g) {
 // Component: one game card with its button
 const GameCard = {
   props: ["game", "inLibrary", "pending", "libraryReady","editable"],
-  emits: ["add", "remove"],
+  emits: ["add", "remove", "not-in-library"],
   components: { EntryEditor },
   computed: {
     label() {
@@ -48,7 +48,7 @@ const GameCard = {
   template: `
     <li>
       <span>{{ label }}</span>
-      <entry-editor v-if="editable && game.status !== undefined" :game="game"></entry-editor>
+      <entry-editor v-if="editable && inLibrary && game.status !== undefined" :game="game" @not-in-library="$emit('not-in-library', $event)"></entry-editor>
       <button :disabled="pending || !libraryReady" @click="onClick">
         {{ pending
           ? (inLibrary ? "Removing..." : "Adding...")
@@ -190,6 +190,11 @@ createApp({
       try {
         const receipt = await addGameToLib(id);
         if (receipt.ok || receipt.status === 409) {
+          if (receipt.ok && receipt.data) {
+            games.value = games.value.map((game) =>
+              game.id === id ? { ...game, ...receipt.data } : game
+            );
+          }
           setLibraryMembership(id, true);
           return;
         }
@@ -222,7 +227,9 @@ createApp({
         setPending(id, false);
       }
     }
-
+    function handleGameIdUpdated(id) {
+      setLibraryMembership(id, false);
+    }
     void loadLibrary();
 
     return {
@@ -230,7 +237,7 @@ createApp({
       games, listSource, randomGame, noRandom, message,
       libraryIds, pendingIds, libraryReady,
       search, pickRandom, addGame, removeGame,updateEntry, describeGame,
-      lNotifications, dismissNotification, runNotificationAction,
+      lNotifications, dismissNotification, runNotificationAction,handleGameIdUpdated,
     };
   },
 }).mount("#app");

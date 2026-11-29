@@ -1,8 +1,9 @@
 import { updateEntry } from "./api.js";
-
+import { lNotifications, dismissNotification, notify } from "./notifications.js";
 export const EntryEditor =
 {
     props: ["game"],
+    emits: ["not-in-library"],
     methods:
     {
         getErrorMessage(receipt)
@@ -26,9 +27,6 @@ export const EntryEditor =
                     console.error(`Invalid field "${field}" is of type ${typeof value}.`);
                     return;
                 }
-                if (value === this.displayed[field]) return;   // no-op rule
-            this.errors[field] = null;
-            this.displayed[field] = value;
             const changes = { [field]: value };
 
             const receipt = await updateEntry(this.game.id, changes);
@@ -38,32 +36,58 @@ export const EntryEditor =
                 for(const f of acceptedFields)
                 {
                     this.confirmed[f] = receipt.data[f];
-                    this.displayed[f] = this.confirmed[f];
+                    if (!Object.hasOwn(this.waiting, f))
+                    {
+                        this.displayed[f] = receipt.data[f];
+                    }
                 }
                 this.errors[field] = null;
             }
             else
             {
-                if(receipt.status === 404)
+                if (receipt.status === 404)
                 {
-                    this.errors[field] = `Game not found for ${this.game.name}.`;
+                    this.waiting = {};
+                    this.available = false;
+                    notify(`This game could not be found in the catalog. It has been removed from your library.`, "error");
+                    this.$emit("not-in-library", this.game.id);
+                    return;
                 }
-                else if(receipt.status === 422)
+
+                if (!Object.hasOwn(this.waiting, field))
                 {
                     this.errors[field] = this.getErrorMessage(receipt);
-                }
-                else
-                {
-                    this.errors[field] = this.getErrorMessage(receipt);
+                    this.displayed[field] = this.confirmed[field];
                     console.log(`Failed to update ${field} for ${this.game.name}, receipt: ${JSON.stringify(receipt)}`);
+                    console.log(`Reverting ${field} for ${this.game.name} to ${this.confirmed[field]}`);
+                    console.log(`errors: ${JSON.stringify(this.errors)}`);
                 }
-                this.displayed[field] = this.confirmed[field];
-                console.log(`Reverting ${field} for ${this.game.name} to ${this.confirmed[field]}`);
-                console.log(`errors: ${JSON.stringify(this.errors)}`);
             }
             // console.log(`Updated ${field} for ${this.game.name} to ${value}, receipt: ${JSON.stringify(receipt)}`);
         },
-
+        requestChange(value, field)
+        {
+            if (value === this.displayed[field]) return;   // no-op rule
+            this.errors[field] = null;
+            this.displayed[field] = value;
+            this.waiting[field] = value;
+            void this.processQueue();
+        },
+        async processQueue()
+        {
+            if (this.busy) return;
+            this.busy = true;
+            try {
+                while (Object.keys(this.waiting).length > 0) {
+                    const field = Object.keys(this.waiting)[0];
+                    const value = this.waiting[field];
+                    delete this.waiting[field];
+                    await this.sendChanges(value, field);
+                }
+            } finally {
+                this.busy = false;
+            }
+        },
         onMinusClick() 
         {
             const current = this.displayed.preferred_group_size;
@@ -71,7 +95,7 @@ export const EntryEditor =
             if (current === null)return;
 
             if (current > this.game.min_players) 
-                this.sendChanges(current - 1,"preferred_group_size");
+                this.requestChange(current - 1,"preferred_group_size");
         
         },
         onPlusClick() 
@@ -79,7 +103,7 @@ export const EntryEditor =
             const current = this.displayed.preferred_group_size;
 
             if (current === null) {
-                this.sendChanges(
+                this.requestChange(
                     this.game.min_players,
                     "preferred_group_size"
                 );
@@ -87,20 +111,20 @@ export const EntryEditor =
             }
 
             if (current < this.game.max_players)
-                this.sendChanges(current + 1,"preferred_group_size" );
+                this.requestChange(current + 1,"preferred_group_size" );
         },
         
         setRating(n) 
         {
-            this.sendChanges(n, 'my_rating');
+            this.requestChange(n, 'my_rating');
         },
         setStatus(s)
         {
-            this.sendChanges(s, 'status');
+            this.requestChange(s, 'status');
         },
         setCategory(c)
         {
-            this.sendChanges(c, 'category');
+            this.requestChange(c, 'category');
         },
     },
     data() 
@@ -124,12 +148,15 @@ export const EntryEditor =
                 preferred_group_size: null, 
                 category: null 
             },
+            waiting: {},
+            busy: false,
+            available: true,
         };
     },
     
     template:
         `
-            <div class="entry-editor">
+            <div class="entry-editor" v-if="available">
                 <div class="editor-field">
                     <label>Status
                         <select :value ="displayed.status" @change="setStatus($event.target.value)">

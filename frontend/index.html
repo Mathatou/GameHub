@@ -63,7 +63,9 @@
                  :pending="pendingIds.has(game.id)"
                  :library-ready="libraryReady"
                  :editable="listSource === 'library'"
-                 @add="addGame" @remove="removeGame"></game-card>
+                 @add="addGame"
+                 @remove="removeGame"
+                 @not-in-library="handleGameIdUpdated"></game-card>
     </ul>
   </main>
   <script type="module" src="app.js"></script>
