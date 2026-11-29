@@ -38,6 +38,7 @@ export const EntryEditor =
                 for(const f of acceptedFields)
                 {
                     this.confirmed[f] = receipt.data[f];
+                    this.displayed[f] = this.confirmed[f];
                 }
                 this.errors[field] = null;
             }
