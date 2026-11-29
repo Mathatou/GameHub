@@ -49,7 +49,7 @@ export const EntryEditor =
                 {
                     this.waiting = {};
                     this.available = false;
-                    notify(`This game could not be found in the catalog. It has been removed from your library.`, "error");
+                    notify(`This game is no longer in your library.`, "error");
                     this.$emit("not-in-library", this.game.id);
                     return;
                 }

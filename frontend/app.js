@@ -227,7 +227,7 @@ createApp({
         setPending(id, false);
       }
     }
-    function handleGameIdUpdated(id) {
+    function handleGameNotInLibrary(id) {
       setLibraryMembership(id, false);
     }
     void loadLibrary();
@@ -237,7 +237,7 @@ createApp({
       games, listSource, randomGame, noRandom, message,
       libraryIds, pendingIds, libraryReady,
       search, pickRandom, addGame, removeGame,updateEntry, describeGame,
-      lNotifications, dismissNotification, runNotificationAction,handleGameIdUpdated,
+      lNotifications, dismissNotification, runNotificationAction,handleGameNotInLibrary,
     };
   },
 }).mount("#app");
