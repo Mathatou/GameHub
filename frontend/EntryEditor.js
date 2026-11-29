@@ -5,16 +5,29 @@ export const EntryEditor =
     props: ["game"],
     methods:
     {
+        getErrorMessage(receipt)
+        {
+            if (receipt.status === 422)
+            {
+                return "That value wasn't accepted, so it was reset.";
+            }
+            if (receipt.status === null)
+            {
+                return "Couldn't reach the server. Your change was not saved.";
+            }
+            return "Your change could not be saved. Please try again.";
+        },
+
         async sendChanges(value, field)
         {
             const acceptedFields = ['status', 'my_rating', 'preferred_group_size', 'category'];
-            this.errors[field] = null;
             if (!acceptedFields.includes(field))
-            {
-                console.error(`Invalid field "${field}" is of type ${typeof value}.`);
-                return;
-            }
-            if (value === this.displayed[field]) return;   // no-op rule
+                {
+                    console.error(`Invalid field "${field}" is of type ${typeof value}.`);
+                    return;
+                }
+                if (value === this.displayed[field]) return;   // no-op rule
+            this.errors[field] = null;
             this.displayed[field] = value;
             const changes = { [field]: value };
 
@@ -22,15 +35,30 @@ export const EntryEditor =
             if(receipt.ok)
             {
                 console.log(`receipt : ok `);
-                this.confirmed[field] = this.displayed[field];
+                for(const f of acceptedFields)
+                {
+                    this.confirmed[f] = receipt.data[f];
+                }
                 this.errors[field] = null;
             }
             else
             {
-                this.errors[field] = `Failed to update ${field} for ${this.game.name}.`;
-                console.log(`Failed to update ${field} for ${this.game.name}, receipt: ${JSON.stringify(receipt)}`);
-                console.log(`Reverting ${field} for ${this.game.name} to ${this.confirmed[field]}`);
+                if(receipt.status === 404)
+                {
+                    this.errors[field] = `Game not found for ${this.game.name}.`;
+                }
+                else if(receipt.status === 422)
+                {
+                    this.errors[field] = this.getErrorMessage(receipt);
+                }
+                else
+                {
+                    this.errors[field] = this.getErrorMessage(receipt);
+                    console.log(`Failed to update ${field} for ${this.game.name}, receipt: ${JSON.stringify(receipt)}`);
+                }
                 this.displayed[field] = this.confirmed[field];
+                console.log(`Reverting ${field} for ${this.game.name} to ${this.confirmed[field]}`);
+                console.log(`errors: ${JSON.stringify(this.errors)}`);
             }
             // console.log(`Updated ${field} for ${this.game.name} to ${value}, receipt: ${JSON.stringify(receipt)}`);
         },
@@ -41,7 +69,7 @@ export const EntryEditor =
 
             if (current === null)return;
 
-            if (current >= this.game.min_players) 
+            if (current > this.game.min_players) 
                 this.sendChanges(current - 1,"preferred_group_size");
         
         },
