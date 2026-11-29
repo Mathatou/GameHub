@@ -124,6 +124,56 @@ button:disabled {
     border-radius: 8px;
 }
 
+.game-card.favorite {
+    background: #fff2cc;
+    border-left: 4px solid #e0a800;
+}
+
+.game-card.hidden {
+    opacity: .7;
+}
+
+.game-label {
+    flex: 1;
+}
+
+.card-actions {
+    display: flex;
+    gap: 4px;
+    order: 0;
+    opacity: 0;
+    transition: opacity .15s ease-in-out;
+}
+
+.game-card:hover .card-actions,
+.game-card:focus-within .card-actions {
+    opacity: 1;
+}
+
+.icon-button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background: transparent;
+    color: #6b7280;
+    font-size: 23px;
+}
+
+.icon-button:hover,
+.icon-button.active {
+    color: #d64545;
+}
+
+.icon-button svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
 #results li > button {
     order: 1;
 }

@@ -4,7 +4,8 @@ import {
   getLibrary,
   removeGameFromLib,
   addGameToLib,
-  updateEntry
+  updateLibrary,
+  updatePreferences
 } from "./api.js";
 
 import {
@@ -27,8 +28,8 @@ function describeGame(g) {
 
 // Component: one game card with its button
 const GameCard = {
-  props: ["game", "inLibrary", "pending", "libraryReady","editable"],
-  emits: ["add", "remove"],
+  props: ["game", "inLibrary", "pending", "libraryReady", "editable", "preferencePending"],
+  emits: ["add", "remove", "preference"],
   components: { EntryEditor },
   computed: {
     label() {
@@ -44,10 +45,33 @@ const GameCard = {
         this.$emit("add", this.game.id);
       }
     },
+    togglePreference(field) {
+      if (this.preferencePending) return;
+      this.$emit("preference", this.game.id, field, !this.game[field]);
+    },
   },
   template: `
-    <li>
-      <span>{{ label }}</span>
+    <li :class="['game-card', { favorite: game.favorite, hidden: game.hidden }]">
+      <span class="game-label">{{ label }}</span>
+      <div class="card-actions">
+        <button class="icon-button favorite-toggle" type="button"
+                :class="{ active: game.favorite }"
+                :aria-label="game.favorite ? 'Remove from favorites' : 'Add to favorites'"
+                :aria-pressed="game.favorite"
+                :disabled="preferencePending"
+                @click="togglePreference('favorite')">{{ game.favorite ? "♥" : "♡" }}</button>
+        <button class="icon-button hidden-toggle" type="button"
+                :class="{ active: game.hidden }"
+                :aria-label="game.hidden ? 'Show this game' : 'Hide this game'"
+                :aria-pressed="game.hidden"
+                :disabled="preferencePending"
+                @click="togglePreference('hidden')">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+      </div>
       <entry-editor v-if="editable && game.status !== undefined" :game="game"></entry-editor>
       <button :disabled="pending || !libraryReady" @click="onClick">
         {{ pending
@@ -65,6 +89,7 @@ createApp({
     const maxTime = ref("");
     const maxComplexity = ref("");
     const source = ref("catalog");
+    const includeHidden = ref(false);
 
     const games = ref([]);
     const count = ref(null);
@@ -73,6 +98,7 @@ createApp({
     const noRandom = ref(false);
     const libraryIds = ref(new Set());
     const pendingIds = ref(new Set());
+    const preferencePendingIds = ref(new Set());
     const libraryReady = ref(false);
 
     const message = computed(() => {
@@ -148,6 +174,7 @@ createApp({
     // Blank fields are simply not sent, so the backend ignores them
     function buildParams(usedSource) {
       const params = new URLSearchParams({ source: usedSource });
+      if (includeHidden.value) params.append("include_hidden", "true");
       const filled = (v) => v !== "" && v !== null;
       if (filled(players.value)) params.append("players", players.value);
       if (filled(maxTime.value)) params.append("max_time", maxTime.value);
@@ -162,11 +189,12 @@ createApp({
       const receipt = await getGame(buildParams(usedSource));
       if (!receipt.ok) {
         notify(operationErrorMessage(receipt, "search"), "error");
-        return;
+        return false;
       }
       games.value = receipt.data.games;
       count.value = receipt.data.count;
       listSource.value = usedSource;
+      return true;
     }
 
     async function pickRandom() {
@@ -223,13 +251,49 @@ createApp({
       }
     }
 
+    async function updatePreference(id, field, value) {
+      if (preferencePendingIds.value.has(id)) return;
+      const currentGame = games.value.find((game) => game.id === id);
+      if (!currentGame) return;
+
+      const updatedIds = new Set(preferencePendingIds.value);
+      updatedIds.add(id);
+      preferencePendingIds.value = updatedIds;
+      try {
+        const receipt = await updateGamePreferences(id, { [field]: value });
+        if (!receipt.ok) {
+          notify("This game preference could not be updated. Please try again.", "error");
+          return;
+        }
+
+        currentGame[field] = value;
+        if (field === "hidden" && value && !includeHidden.value) {
+          const refreshed = await search();
+          if (!refreshed) {
+            games.value = games.value.filter((game) => game.id !== id);
+            if (count.value !== null) {
+              count.value = Math.max(0, count.value - 1);
+            }
+          }
+          return;
+        }
+        games.value = [...games.value].sort(
+          (first, second) => Number(second.favorite) - Number(first.favorite)
+        );
+      } finally {
+        const remainingIds = new Set(preferencePendingIds.value);
+        remainingIds.delete(id);
+        preferencePendingIds.value = remainingIds;
+      }
+    }
+
     void loadLibrary();
 
     return {
-      players, maxTime, maxComplexity, source,
+      players, maxTime, maxComplexity, source, includeHidden,
       games, listSource, randomGame, noRandom, message,
-      libraryIds, pendingIds, libraryReady,
-      search, pickRandom, addGame, removeGame,updateEntry, describeGame,
+      libraryIds, pendingIds, preferencePendingIds, libraryReady,
+      search, pickRandom, addGame, removeGame, updatePreference, updateLibrary, describeGame,
       lNotifications, dismissNotification, runNotificationAction,
     };
   },

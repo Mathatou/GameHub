@@ -18,6 +18,11 @@ from .library import (
     IDNotFoundInLibraryError,
     IDAlreadyExistsError
 )
+from .preferences import (
+    read_preferences,
+    update_preferences,
+    InvalidPreferencesError,
+)
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 app = FastAPI(title="Board Game Finder")
@@ -44,40 +49,78 @@ async def already_exists_handler(request, exc):
         status_code=409,
         content={"detail": str(exc)}
     )
+
+@app.exception_handler(InvalidPreferencesError)
+async def invalid_preferences_handler(request, exc):
+    return JSONResponse(
+        status_code=422,
+        content={"detail": str(exc)}
+    )
 # === EXCEPTION HANDLERS ===
 
-def search(players, max_time, max_complexity, source, pLib):
+def search(players, max_time, max_complexity, source, pLib, include_hidden=False):
     only_ids = pLib.keys() if source == "library" else None
-    return filter_games(GAMES, players, max_time, max_complexity, only_ids)
+    preferences = read_preferences()
+    hidden_ids = {
+        game_id for game_id, values in preferences.items()
+        if values.get("hidden", False)
+    }
+    favorite_ids = {
+        game_id for game_id, values in preferences.items()
+        if values.get("favorite", False)
+    }
+    return filter_games(
+        GAMES,
+        players,
+        max_time,
+        max_complexity,
+        only_ids,
+        excluded_ids=None if include_hidden else hidden_ids,
+        favorite_ids=favorite_ids,
+    )
+
+
+def add_preferences(records):
+    preferences = read_preferences()
+    for record in records:
+        values = preferences.get(record["id"], {})
+        record["favorite"] = values.get("favorite", False)
+        record["hidden"] = values.get("hidden", False)
+    return records
 
 
 @app.get("/games")
 def get_games(players: Optional[int] = Query(None, ge=1),
               max_time: Optional[int] = Query(None, ge=1),
               max_complexity: Optional[float] = Query(None, ge=1, le=5),
+              include_hidden: bool = False,
               source: Literal["catalog", "library"] = "catalog"):
     lib = read_lib() 
-    result = search(players, max_time, max_complexity, source, lib)
+    result = search(players, max_time, max_complexity, source, lib, include_hidden)
     if source == "library":
-        result = join_records_and_library(result.head(50).to_dict("records"), lib)
+        result = add_preferences(
+            join_records_and_library(result.head(50).to_dict("records"), lib)
+        )
         return {"count": len(result), "games": result[:50]}
-    return {"count": len(result), "games": result.head(50).to_dict("records")}
+    records = add_preferences(result.head(50).to_dict("records"))
+    return {"count": len(result), "games": records}
 
 
 @app.get("/games/random")   # must be declared before any /games/{id} route
 def random_game(players: Optional[int] = Query(None, ge=1),
                 max_time: Optional[int] = Query(None, ge=1),
                 max_complexity: Optional[float] = Query(None, ge=1, le=5),
+                include_hidden: bool = False,
                 source: Literal["catalog", "library"] = "catalog"):
     lib = read_lib()
-    result = search(players, max_time, max_complexity, source, lib)
+    result = search(players, max_time, max_complexity, source, lib, include_hidden)
     if result.empty:
         raise HTTPException(404, "No game matches these criteria")
     if source == "library":
         result = join_records_and_library(result.to_dict("records"), lib)
         random_index = random.randint(0, len(result)-1)
-        return result[random_index]
-    return result.sample(1).iloc[0].to_dict()
+        return add_preferences([result[random_index]])[0]
+    return add_preferences([result.sample(1).iloc[0].to_dict()])[0]
 
 @app.get("/library")
 def get_library():
@@ -106,6 +149,13 @@ def update_library(game_id: int, body : dict):
     min_players = int(game.iloc[0]["min_players"])
     max_players = int(game.iloc[0]["max_players"])
     return update_entry(game_id, (min_players, max_players),body)
+
+@app.patch("/games/{game_id}/preferences")
+def update_game_preferences(game_id: int, body: dict):
+    if not (GAMES["id"] == game_id).any():
+        raise HTTPException(404, "Unknown game")
+    return update_preferences(game_id, body)
+
 # Must stay last: serves the frontend at http://localhost:8000/
 app.mount("/image", StaticFiles(directory=BASE_DIR / "image"), name="images")
 app.mount("/", StaticFiles(directory=BASE_DIR / "frontend", html=True), name="frontend")
