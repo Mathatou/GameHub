@@ -260,7 +260,7 @@ createApp({
       updatedIds.add(id);
       preferencePendingIds.value = updatedIds;
       try {
-        const receipt = await updateGamePreferences(id, { [field]: value });
+        const receipt = await updatePreferences(id, { [field]: value });
         if (!receipt.ok) {
           notify("This game preference could not be updated. Please try again.", "error");
           return;
