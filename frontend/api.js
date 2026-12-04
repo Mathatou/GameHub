@@ -79,6 +79,10 @@ export function updatePreferences(gameId,body)
         });
 }
 
+export function toggleGamePlay(gameId) {
+    return request(`/library/${gameId}/play`, { method: "POST" });
+}
+
 export function addGameToLib(id) {
     return request(`/library/${id}`, { method: "POST" });
 }

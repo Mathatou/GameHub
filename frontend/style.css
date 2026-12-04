@@ -137,6 +137,29 @@ button:disabled {
     flex: 1;
 }
 
+.play-stats {
+    flex-basis: 100%;
+    order: 2;
+    margin: 0;
+    color: #555;
+    font-size: 13px;
+}
+
+.play-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.play-button.stopping {
+    background: #d64545;
+}
+
+.play-icon {
+    font-size: .85em;
+    line-height: 1;
+}
+
 .card-actions {
     display: flex;
     gap: 4px;
@@ -161,7 +184,6 @@ button:disabled {
     font-size: 23px;
 }
 
-.icon-button:hover,
 .icon-button.active {
     color: #d64545;
 }

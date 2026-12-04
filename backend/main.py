@@ -16,7 +16,9 @@ from .library import (
     join_records_and_library,
     InvalidEntryError,
     IDNotFoundInLibraryError,
-    IDAlreadyExistsError
+    IDAlreadyExistsError,
+    GameCurrentlyPlayingError,
+    toggle_play,
 )
 from .preferences import (
     read_preferences,
@@ -45,6 +47,13 @@ async def not_found_handler(request, exc):
 
 @app.exception_handler(IDAlreadyExistsError)
 async def already_exists_handler(request, exc):
+    return JSONResponse(
+        status_code=409,
+        content={"detail": str(exc)}
+    )
+
+@app.exception_handler(GameCurrentlyPlayingError)
+async def game_currently_playing_handler(request, exc):
     return JSONResponse(
         status_code=409,
         content={"detail": str(exc)}
@@ -139,6 +148,10 @@ def remove_from_library(game_id: int):
     if not (GAMES["id"] == game_id).any():
         raise HTTPException(404, "Unknown game")
     return {"library_size": remove_from_lib(game_id)}
+
+@app.post("/library/{game_id}/play")
+def toggle_game_play(game_id: int):
+    return toggle_play(game_id)
         
 @app.patch("/library/{game_id}")
 def update_library(game_id: int, body : dict):

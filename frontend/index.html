@@ -66,9 +66,10 @@
                  :pending="pendingIds.has(game.id)"
                  :library-ready="libraryReady"
                  :preference-pending="preferencePendingIds.has(game.id)"
+                 :play-pending="playPendingIds.has(game.id)"
                  :editable="listSource === 'library'"
                  @add="addGame" @remove="removeGame"
-                 @preference="updatePreference"></game-card>
+                 @preference="updatePreference" @play="togglePlay"></game-card>
     </ul>
   </main>
   <script type="module" src="app.js"></script>
