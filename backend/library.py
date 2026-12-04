@@ -23,6 +23,8 @@ class GameEntryUpdate(TypedDict, total=False):
     preferred_group_size: int
     my_rating: int
     category: str
+    plays_count: int
+    total_playing_seconds: int
 
 Library = dict[int, GameEntry]
 DEFAULT_ENTRY = {
@@ -124,9 +126,19 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
             if value is None:
                 raise InvalidEntryError(f"Invalid value for {key} in entry {pID}. Must not be None.")
 
-    allowed_keys = {"status", "preferred_group_size", "my_rating", "category"}
+    allowed_keys = {
+        "status",
+        "preferred_group_size",
+        "my_rating",
+        "category",
+        "plays_count",
+        "total_playing_seconds",
+    }
     if not set(pUpdatedEntry).issubset(allowed_keys):
-        raise InvalidEntryError(f"Invalid keys in entry {pID}. Must be one of 'status', 'preferred_group_size', 'my_rating', or 'category'.")
+        raise InvalidEntryError(
+            f"Invalid keys in entry {pID}. Allowed fields are: "
+            f"{', '.join(sorted(allowed_keys))}."
+        )
     # VALUE VALIDATION
     my_rating = pUpdatedEntry.get("my_rating")
     if my_rating is not None :
@@ -145,6 +157,20 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
     if category is not None :
         if type(category) is not str or category not in CATEGORIES:
             raise InvalidEntryError(f"Invalid category {category} for entry {pID}. Must be a string and one of {CATEGORIES}.")
+    plays_count = pUpdatedEntry.get("plays_count")
+    if plays_count is not None:
+        if type(plays_count) is not int or plays_count < 0:
+            raise InvalidEntryError(
+                f"Invalid play count {plays_count!r} for entry {pID}. "
+                "Must be a non-negative integer."
+            )
+    total_playing_seconds = pUpdatedEntry.get("total_playing_seconds")
+    if total_playing_seconds is not None:
+        if type(total_playing_seconds) is not int or total_playing_seconds < 0:
+            raise InvalidEntryError(
+                f"Invalid total playing time {total_playing_seconds!r} "
+                f"for entry {pID}. Must be a non-negative integer."
+            )
 
     lib[pID].update(pUpdatedEntry)
     write_lib(lib)

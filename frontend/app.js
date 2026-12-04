@@ -73,11 +73,6 @@ const GameCard = {
           </svg>
         </button>
       </div>
-      <p v-if="editable" class="play-stats">
-        {{ game.plays_count }} {{ game.plays_count === 1 ? "play" : "plays" }} ·
-        {{ Math.round(game.total_playing_seconds / 60) }} min total
-        <span v-if="game.playing_since"> · In progress</span>
-      </p>
       <entry-editor v-if="editable && game.status !== undefined" :game="game"></entry-editor>
       <button v-if="editable" class="play-button"
               :class="{ stopping: game.playing_since !== null }"

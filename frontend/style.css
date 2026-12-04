@@ -138,11 +138,19 @@ button:disabled {
 }
 
 .play-stats {
-    flex-basis: 100%;
-    order: 2;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     margin: 0;
     color: #555;
     font-size: 13px;
+}
+
+.stat-reset {
+    margin-left: auto;
+    white-space: nowrap;
 }
 
 .play-button {
@@ -286,6 +294,34 @@ button:disabled {
     min-width: 32px;
     text-align: center;
     font-weight: 600;
+}
+
+.stat-adjuster {
+    display: grid;
+    grid-template-columns: 44px 32px 44px;
+    justify-content: start;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.stat-adjuster > span {
+    grid-column: 1 / -1;
+    white-space: nowrap;
+}
+
+.stat-adjuster button {
+    box-sizing: border-box;
+    width: 44px;
+    min-width: 44px;
+    height: 32px;
+    padding: 4px;
+}
+
+.stat-adjuster output {
+    min-width: 32px;
+    text-align: center;
 }
 
 @media (max-width: 480px) {
