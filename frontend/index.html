@@ -39,6 +39,9 @@
         <label><input type="radio" value="catalog" v-model="source"> Catalog</label>
         <label><input type="radio" value="library" v-model="source"> My library</label>
       </div>
+      <div class="source">
+        <label><input type="checkbox" v-model="includeHidden" @change="search"> Show hidden games</label>
+      </div>
       <div class="filters">
         <label>Players <input type="number" min="1" placeholder="any" v-model="players"></label>
         <label>Max time (min) <input type="number" min="1" placeholder="any" v-model="maxTime"></label>
@@ -62,8 +65,10 @@
                  :in-library="libraryIds.has(game.id)"
                  :pending="pendingIds.has(game.id)"
                  :library-ready="libraryReady"
+                 :preference-pending="preferencePendingIds.has(game.id)"
                  :editable="listSource === 'library'"
                  @add="addGame"
+                 @preference="updatePreference"
                  @remove="removeGame"
                  @not-in-library="handleGameNotInLibrary"></game-card>
     </ul>
