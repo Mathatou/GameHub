@@ -24,12 +24,18 @@ export const EntryEditor =
 
         async sendChanges(value, field)
         {
-            const acceptedFields = ['status', 'my_rating', 'preferred_group_size', 'category'];
-            if (!acceptedFields.includes(field))
-                {
-                    return;
-                }
-            const changes = { [field]: value };
+            const acceptedFields = [
+                'status', 'my_rating', 'preferred_group_size', 'category',
+                'plays_count', 'total_playing_seconds'
+            ];
+            const changes = field ? { [field]: value } : value;
+            const fields = Object.keys(changes);
+            if (fields.some((changedField) => !acceptedFields.includes(changedField)))
+            {
+                console.error(`Invalid field "${field}" is of type ${typeof value}.`);
+                return;
+            }
+            Object.assign(this.displayed, changes);
 
             const receipt = await updateEntry(this.game.id, changes);
             if(receipt.ok)
@@ -85,6 +91,18 @@ export const EntryEditor =
                 this.busy = false;
             }
         },
+        adjustPlayStat(field, amount)
+        {
+            this.requestChange(
+                Math.max(0, this.displayed[field] + amount),
+                field
+            );
+        },
+        resetPlayStats()
+        {
+            this.requestChange(0, "plays_count");
+            this.requestChange(0, "total_playing_seconds");
+        },
         onMinusClick() 
         {
             const current = this.displayed.preferred_group_size;
@@ -124,6 +142,14 @@ export const EntryEditor =
             this.requestChange(c, 'category');
         },
     },
+    watch: {
+        'game.plays_count'(value) {
+            this.displayed.plays_count = value;
+        },
+        'game.total_playing_seconds'(value) {
+            this.displayed.total_playing_seconds = value;
+        },
+    },
     data() 
     {
         return {
@@ -132,18 +158,24 @@ export const EntryEditor =
             my_rating: this.game.my_rating,
             preferred_group_size: this.game.preferred_group_size,
             category: this.game.category,
+            plays_count: this.game.plays_count,
+            total_playing_seconds: this.game.total_playing_seconds,
             },
             confirmed: { 
                 status: this.game.status, 
                 my_rating : this.game.my_rating, 
                 preferred_group_size: this.game.preferred_group_size, 
-                category: this.game.category 
+                category: this.game.category,
+                plays_count: this.game.plays_count,
+                total_playing_seconds: this.game.total_playing_seconds,
             },
             errors: { 
                 status: null, 
                 my_rating: null, 
                 preferred_group_size: null, 
-                category: null 
+                category: null,
+                plays_count: null,
+                total_playing_seconds: null,
             },
             waiting: {},
             busy: false,
@@ -154,6 +186,17 @@ export const EntryEditor =
     template:
         `
             <div class="entry-editor" v-if="available">
+                <div class="play-stats">
+                    <span>
+                        {{ displayed.plays_count }} {{ displayed.plays_count === 1 ? "play" : "plays" }} ·
+                        {{ Math.round(displayed.total_playing_seconds / 60) }} min total
+                        <span v-if="game.playing_since"> · In progress</span>
+                    </span>
+                    <button class="secondary stat-reset" type="button"
+                            :disabled="displayed.plays_count === 0 && displayed.total_playing_seconds === 0"
+                            @click="resetPlayStats">Reset time stats</button>
+                </div>
+
                 <div class="editor-field">
                     <label>Status
                         <select :value ="displayed.status" @change="setStatus($event.target.value)">
@@ -197,6 +240,27 @@ export const EntryEditor =
                     </div>
                     <small class="field-error" v-if="errors.preferred_group_size">{{ errors.preferred_group_size }}</small>
                 </div>
+
+                <div class="stat-adjuster">
+                    <span>Times played</span>
+                    <button type="button" aria-label="Decrease times played"
+                            :disabled="displayed.plays_count <= 0"
+                            @click="adjustPlayStat('plays_count', -1)">−</button>
+                    <output>{{ displayed.plays_count }}</output>
+                    <button type="button" aria-label="Increase times played"
+                            @click="adjustPlayStat('plays_count', 1)">+</button>
+                </div>
+
+                <div class="stat-adjuster">
+                    <span>Total playing time (min)</span>
+                    <button type="button" aria-label="Decrease playing time by 5 minutes"
+                            :disabled="displayed.total_playing_seconds <= 0"
+                            @click="adjustPlayStat('total_playing_seconds', -300)">− 5</button>
+                    <output>{{ Math.round(displayed.total_playing_seconds / 60) }}</output>
+                    <button type="button" aria-label="Increase playing time by 5 minutes"
+                            @click="adjustPlayStat('total_playing_seconds', 300)">+ 5</button>
+                </div>
+
             </div>
 
         `

@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import TypedDict
 import json
+import time
 
 
 
@@ -13,14 +14,28 @@ class GameEntry(TypedDict):
     preferred_group_size: int | None
     my_rating: int | None
     category: str | None
+    plays_count: int
+    total_playing_seconds: int
+    playing_since: float | None
 
 class GameEntryUpdate(TypedDict, total=False):
     status: str
     preferred_group_size: int
     my_rating: int
     category: str
+    plays_count: int
+    total_playing_seconds: int
 
 Library = dict[int, GameEntry]
+DEFAULT_ENTRY = {
+    "status": "to_play",
+    "preferred_group_size": None,
+    "my_rating": None,
+    "category": None,
+    "plays_count": 0,
+    "total_playing_seconds": 0,
+    "playing_since": None,
+}
 
 class LibraryError(Exception):
     pass
@@ -33,12 +48,17 @@ class IDAlreadyExistsError(LibraryError):
 # The entry is invalid
 class InvalidEntryError(LibraryError):
     pass
+class GameCurrentlyPlayingError(LibraryError):
+    pass
 
 # read the library from disk
 def read_lib() -> Library:
     if LIBRARY_FILE.exists():
         data = json.loads(LIBRARY_FILE.read_text())
-        return {int(key): value for key, value in data.items()}
+        return {
+            int(key): {**DEFAULT_ENTRY, **value}
+            for key, value in data.items()
+        }
     return {}
 
     
@@ -54,12 +74,7 @@ def add_to_lib(pIDtoAdd : int) -> GameEntry:
     if pIDtoAdd in lib:
         raise IDAlreadyExistsError(f"Entry {pIDtoAdd} already exists in library")
     
-    lib[pIDtoAdd] = {
-        "status": "to_play",
-        "preferred_group_size": None,
-        "my_rating": None,
-        "category": None
-    }
+    lib[pIDtoAdd] = DEFAULT_ENTRY.copy()
     
     write_lib(lib)
     return lib[pIDtoAdd]
@@ -68,11 +83,34 @@ def add_to_lib(pIDtoAdd : int) -> GameEntry:
 def remove_from_lib(pID: int) -> int:
     lib = read_lib()
     if pID in lib.keys():
+        if lib[pID]["playing_since"] is not None:
+            raise GameCurrentlyPlayingError(
+                f"Entry {pID} has an active play session."
+            )
         del lib[pID]
         write_lib(lib)
         return len(lib)
     else:
         raise IDNotFoundInLibraryError(f"Entry {pID} does not exist in library")
+
+
+def toggle_play(pID: int) -> GameEntry:
+    lib = read_lib()
+    if pID not in lib:
+        raise IDNotFoundInLibraryError(f"Entry {pID} does not exist in library")
+
+    entry = lib[pID]
+    if entry["playing_since"] is None:
+        entry["playing_since"] = time.time()
+    else:
+        elapsed_seconds = max(0, round(time.time() - entry["playing_since"]))
+        entry["plays_count"] += 1
+        entry["total_playing_seconds"] += elapsed_seconds
+        entry["playing_since"] = None
+
+    write_lib(lib)
+    return entry
+
 
 # update entry at ID pID with pUpdatedEntry
 def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEntryUpdate) -> GameEntry:
@@ -88,9 +126,19 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
             if value is None:
                 raise InvalidEntryError(f"Invalid value for {key} in entry {pID}. Must not be None.")
 
-    allowed_keys = {"status", "preferred_group_size", "my_rating", "category"}
+    allowed_keys = {
+        "status",
+        "preferred_group_size",
+        "my_rating",
+        "category",
+        "plays_count",
+        "total_playing_seconds",
+    }
     if not set(pUpdatedEntry).issubset(allowed_keys):
-        raise InvalidEntryError(f"Invalid keys in entry {pID}. Must be one of 'status', 'preferred_group_size', 'my_rating', or 'category'.")
+        raise InvalidEntryError(
+            f"Invalid keys in entry {pID}. Allowed fields are: "
+            f"{', '.join(sorted(allowed_keys))}."
+        )
     # VALUE VALIDATION
     my_rating = pUpdatedEntry.get("my_rating")
     if my_rating is not None :
@@ -109,6 +157,20 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
     if category is not None :
         if type(category) is not str or category not in CATEGORIES:
             raise InvalidEntryError(f"Invalid category {category} for entry {pID}. Must be a string and one of {CATEGORIES}.")
+    plays_count = pUpdatedEntry.get("plays_count")
+    if plays_count is not None:
+        if type(plays_count) is not int or plays_count < 0:
+            raise InvalidEntryError(
+                f"Invalid play count {plays_count!r} for entry {pID}. "
+                "Must be a non-negative integer."
+            )
+    total_playing_seconds = pUpdatedEntry.get("total_playing_seconds")
+    if total_playing_seconds is not None:
+        if type(total_playing_seconds) is not int or total_playing_seconds < 0:
+            raise InvalidEntryError(
+                f"Invalid total playing time {total_playing_seconds!r} "
+                f"for entry {pID}. Must be a non-negative integer."
+            )
 
     lib[pID].update(pUpdatedEntry)
     write_lib(lib)
@@ -150,7 +212,10 @@ def main():
         "status": "to_play",
         "preferred_group_size": None,
         "my_rating": None,
-        "category": None
+        "category": None,
+        "plays_count": 0,
+        "total_playing_seconds": 0,
+        "playing_since": None,
     }
 
     def reset_entry():
@@ -266,7 +331,10 @@ def main():
             "status": "played",
             "preferred_group_size": 3,
             "my_rating": 5,
-            "category": "friends"
+            "category": "friends",
+            "plays_count": 0,
+            "total_playing_seconds": 0,
+            "playing_since": None,
         }
 
         if get_entry(test_id) != expected:

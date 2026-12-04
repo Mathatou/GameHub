@@ -5,7 +5,8 @@ import {
   removeGameFromLib,
   addGameToLib,
   updateEntry,
-  updatePreferences
+  updatePreferences,
+  toggleGamePlay
 } from "./api.js";
 
 import {
@@ -28,8 +29,8 @@ function describeGame(g) {
 
 // Component: one game card with its button
 const GameCard = {
-  props: ["game", "inLibrary", "pending", "libraryReady", "editable", "preferencePending"],
-  emits: ["add", "remove", "preference", "not-in-library"],
+  props: ["game", "inLibrary", "pending", "libraryReady", "editable", "preferencePending", "playPending"],
+  emits: ["add", "remove", "preference", "not-in-library", "play"],
   components: { EntryEditor },
   computed: {
     label() {
@@ -73,7 +74,17 @@ const GameCard = {
         </button>
       </div>
       <entry-editor v-if="editable && inLibrary && game.status !== undefined" :game="game" @not-in-library="$emit('not-in-library', $event)"></entry-editor>
-      <button :disabled="pending || !libraryReady" @click="onClick">
+      <button v-if="editable" class="play-button"
+              :class="{ stopping: game.playing_since !== null }"
+              :disabled="playPending"
+              @click="$emit('play', game.id)">
+        <span class="play-icon" aria-hidden="true">
+          {{ game.playing_since !== null ? "■" : "▶" }}
+        </span>
+        <span>{{ playPending ? "Saving..." : (game.playing_since !== null ? "Stop" : "Play") }}</span>
+      </button>
+      <button :disabled="pending || !libraryReady || (editable && game.playing_since !== null)"
+              @click="onClick">
         {{ pending
           ? (inLibrary ? "Removing..." : "Adding...")
           : (!libraryReady ? "Loading library..." : (inLibrary ? "Remove" : "Add to library")) }}
@@ -99,6 +110,7 @@ createApp({
     const libraryIds = ref(new Set());
     const pendingIds = ref(new Set());
     const preferencePendingIds = ref(new Set());
+    const playPendingIds = ref(new Set());
     const libraryReady = ref(false);
 
     const message = computed(() => {
@@ -250,6 +262,10 @@ createApp({
           }
           return;
         }
+        if (receipt.status === 409) {
+          notify("Stop the play timer before removing this game.", "error");
+          return;
+        }
         notify(operationErrorMessage(receipt, "remove"), "error");
       } finally {
         setPending(id, false);
@@ -258,6 +274,28 @@ createApp({
     function handleGameNotInLibrary(id) {
       setLibraryMembership(id, false);
     }
+    async function togglePlay(id) {
+      if (playPendingIds.value.has(id)) return;
+      const currentGame = games.value.find((game) => game.id === id);
+      if (!currentGame) return;
+
+      const updatedIds = new Set(playPendingIds.value);
+      updatedIds.add(id);
+      playPendingIds.value = updatedIds;
+      try {
+        const receipt = await toggleGamePlay(id);
+        if (!receipt.ok) {
+          notify("The play session could not be updated. Please try again.", "error");
+          return;
+        }
+        Object.assign(currentGame, receipt.data);
+      } finally {
+        const remainingIds = new Set(playPendingIds.value);
+        remainingIds.delete(id);
+        playPendingIds.value = remainingIds;
+      }
+    }
+
     async function updatePreference(id, field, value) {
       if (preferencePendingIds.value.has(id)) return;
       const currentGame = games.value.find((game) => game.id === id);
@@ -299,8 +337,8 @@ createApp({
     return {
       players, maxTime, maxComplexity, source, includeHidden,
       games, listSource, randomGame, noRandom, message,
-      libraryIds, pendingIds, preferencePendingIds, libraryReady,
-      search, pickRandom, addGame, removeGame, updatePreference,  describeGame,
+      libraryIds, pendingIds, preferencePendingIds, playPendingIds, libraryReady,
+      search, pickRandom, addGame, removeGame, togglePlay, updatePreference,  describeGame,
       lNotifications, dismissNotification, runNotificationAction,handleGameNotInLibrary,
     };
   },
