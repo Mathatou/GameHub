@@ -330,6 +330,20 @@ button:disabled {
     font-weight: 600;
 }
 
+.editor-field.time-stat-field {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    min-width: 0;
+}
+
+.time-stat-error {
+    grid-column: 1 / -1;
+    width: fit-content;
+    max-width: 100%;
+}
+
 .stat-adjuster > span {
     grid-column: 1 / -1;
     white-space: nowrap;
@@ -350,6 +364,10 @@ button:disabled {
 
 @media (max-width: 480px) {
     .entry-editor {
+        grid-template-columns: 1fr;
+    }
+
+    .editor-field.time-stat-field {
         grid-template-columns: 1fr;
     }
 }

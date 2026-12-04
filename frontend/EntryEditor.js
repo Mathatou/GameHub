@@ -241,24 +241,30 @@ export const EntryEditor =
                     <small class="field-error" v-if="errors.preferred_group_size">{{ errors.preferred_group_size }}</small>
                 </div>
 
-                <div class="stat-adjuster">
-                    <span>Times played</span>
-                    <button type="button" aria-label="Decrease times played"
-                            :disabled="displayed.plays_count <= 0"
-                            @click="adjustPlayStat('plays_count', -1)">−</button>
-                    <output>{{ displayed.plays_count }}</output>
-                    <button type="button" aria-label="Increase times played"
-                            @click="adjustPlayStat('plays_count', 1)">+</button>
+                <div class="editor-field">
+                    <div class="stat-adjuster">
+                        <span>Times played</span>
+                        <button type="button" aria-label="Decrease times played"
+                                :disabled="displayed.plays_count <= 0"
+                                @click="adjustPlayStat('plays_count', -1)">−</button>
+                        <output>{{ displayed.plays_count }}</output>
+                        <button type="button" aria-label="Increase times played"
+                                @click="adjustPlayStat('plays_count', 1)">+</button>
+                    </div>
+                    <small class="field-error time-stat-error" v-if="errors.plays_count">{{ errors.plays_count }}</small>
                 </div>
+                <div class="editor-field">
+                    <div class="stat-adjuster">
+                        <span>Total playing time (min)</span>
+                        <button type="button" aria-label="Decrease playing time by 5 minutes"
+                                :disabled="displayed.total_playing_seconds <= 0"
+                                @click="adjustPlayStat('total_playing_seconds', -300)">− 5</button>
+                        <output>{{ Math.round(displayed.total_playing_seconds / 60) }}</output>
+                        <button type="button" aria-label="Increase playing time by 5 minutes"
+                                @click="adjustPlayStat('total_playing_seconds', 300)">+ 5</button>
+                    </div>
 
-                <div class="stat-adjuster">
-                    <span>Total playing time (min)</span>
-                    <button type="button" aria-label="Decrease playing time by 5 minutes"
-                            :disabled="displayed.total_playing_seconds <= 0"
-                            @click="adjustPlayStat('total_playing_seconds', -300)">− 5</button>
-                    <output>{{ Math.round(displayed.total_playing_seconds / 60) }}</output>
-                    <button type="button" aria-label="Increase playing time by 5 minutes"
-                            @click="adjustPlayStat('total_playing_seconds', 300)">+ 5</button>
+                    <small class="field-error time-stat-error" v-if="errors.total_playing_seconds">{{ errors.total_playing_seconds }}</small>
                 </div>
 
             </div>
