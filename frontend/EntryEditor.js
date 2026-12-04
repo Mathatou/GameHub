@@ -134,7 +134,7 @@ export const EntryEditor =
                     </span>
                     <button class="secondary stat-reset" type="button"
                             :disabled="displayed.plays_count === 0 && displayed.total_playing_seconds === 0"
-                            @click="resetPlayStats">Reset stats</button>
+                            @click="resetPlayStats">Reset time stats</button>
                 </div>
 
                 <label>Status
