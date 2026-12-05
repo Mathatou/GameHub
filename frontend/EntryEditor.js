@@ -248,21 +248,6 @@ export const EntryEditor =
                 </div>
                 
                 <div class="editor-field">
-                    <label>Comment
-                        <textarea
-                            rows="4"
-                            placeholder="Write your personal comment..."
-                            :value="displayed.comment"
-                            @change="setComment($event.target.value)">
-                        </textarea>
-                    </label>
-
-                    <small class="field-error" v-if="errors.comment">
-                        {{ errors.comment }}
-                    </small>
-                </div>
-
-                <div class="editor-field">
                     <div class="stat-adjuster">
                         <span>Times played</span>
                         <button type="button" aria-label="Decrease times played"
@@ -286,6 +271,21 @@ export const EntryEditor =
                     </div>
 
                     <small class="field-error time-stat-error" v-if="errors.total_playing_seconds">{{ errors.total_playing_seconds }}</small>
+                </div>
+
+                <div class="editor-field">
+                    <label>Comment
+                        <textarea
+                            rows="4"
+                            placeholder="Write your personal comment..."
+                            :value="displayed.comment"
+                            @change="setComment($event.target.value)">
+                        </textarea>
+                    </label>
+
+                    <small class="field-error" v-if="errors.comment">
+                        {{ errors.comment }}
+                    </small>
                 </div>
 
             </div>
