@@ -279,6 +279,7 @@ export const EntryEditor =
                     <small class="field-error" v-if="errors.preferred_group_size">{{ errors.preferred_group_size }}</small>
                 </div>
                 
+                
                 <div class="editor-field">
                     <div class="stat-adjuster">
                         <span>Times played</span>
