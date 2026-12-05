@@ -142,6 +142,16 @@ export const EntryEditor =
             this.requestChange(c, 'category');
         },
     },
+    computed: {
+        statusLabel()
+        {
+            return { to_play: "To play", played: "Played", loaned: "Loaned" }[this.displayed.status] ?? "-";
+        },
+        categoryLabel()
+        {
+            return { solo: "Solo", friends: "Friends", party: "Party", family: "Family" }[this.displayed.category] ?? "No category";
+        }
+    },
     watch: {
         'game.plays_count'(value) {
             this.displayed.plays_count = value;
@@ -185,7 +195,15 @@ export const EntryEditor =
     
     template:
         `
-            <div class="entry-editor" v-if="available">
+            <details class="entry-editor" v-if="available">
+                <summary>
+                    Game Details
+                    <span class="entry-summary">
+                        {{ statusLabel }} · {{categoryLabel}} · {{ displayed.my_rating ? displayed.my_rating + '★' : 'unrated' }} · {{ displayed.plays_count }} {{ displayed.plays_count === 1 ? "play" : "plays" }} 
+                    </span>
+                </summary>
+
+                <div class="entry-editor-body">
                 <div class="play-stats">
                     <span>
                         {{ displayed.plays_count }} {{ displayed.plays_count === 1 ? "play" : "plays" }} ·
@@ -266,8 +284,9 @@ export const EntryEditor =
 
                     <small class="field-error time-stat-error" v-if="errors.total_playing_seconds">{{ errors.total_playing_seconds }}</small>
                 </div>
+                </div>
 
-            </div>
+            </details>
 
         `
 };
