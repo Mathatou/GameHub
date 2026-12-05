@@ -261,7 +261,8 @@ button:disabled {
     gap: 8px;
 }
 
-.entry-editor select {
+.entry-editor select,
+.entry-editor textarea {
     width: 100%;
     min-height: 38px;
     padding: 8px 10px;
@@ -270,6 +271,12 @@ button:disabled {
     background: #fff;
     color: inherit;
     font: inherit;
+}
+
+.entry-editor textarea {
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 80px;
 }
 
 .field-error {

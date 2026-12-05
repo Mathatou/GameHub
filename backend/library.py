@@ -14,6 +14,7 @@ class GameEntry(TypedDict):
     preferred_group_size: int | None
     my_rating: int | None
     category: str | None
+    comment: str
     plays_count: int
     total_playing_seconds: int
     playing_since: float | None
@@ -23,6 +24,7 @@ class GameEntryUpdate(TypedDict, total=False):
     preferred_group_size: int
     my_rating: int
     category: str
+    comment: str
     plays_count: int
     total_playing_seconds: int
 
@@ -32,6 +34,7 @@ DEFAULT_ENTRY = {
     "preferred_group_size": None,
     "my_rating": None,
     "category": None,
+    "comment": "",
     "plays_count": 0,
     "total_playing_seconds": 0,
     "playing_since": None,
@@ -131,6 +134,7 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
         "preferred_group_size",
         "my_rating",
         "category",
+        "comment",
         "plays_count",
         "total_playing_seconds",
     }
@@ -157,6 +161,10 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
     if category is not None :
         if type(category) is not str or category not in CATEGORIES:
             raise InvalidEntryError(f"Invalid category {category} for entry {pID}. Must be a string and one of {CATEGORIES}.")
+    comment = pUpdatedEntry.get("comment")
+    if comment is not None:
+        if type(comment) is not str:
+            raise InvalidEntryError(f"Invalid comment {comment!r} for entry {pID}. Must be a string.")
     plays_count = pUpdatedEntry.get("plays_count")
     if plays_count is not None:
         if type(plays_count) is not int or plays_count < 0:
@@ -213,6 +221,7 @@ def main():
         "preferred_group_size": None,
         "my_rating": None,
         "category": None,
+        "comment": "",
         "plays_count": 0,
         "total_playing_seconds": 0,
         "playing_since": None,
@@ -332,6 +341,7 @@ def main():
             "preferred_group_size": 3,
             "my_rating": 5,
             "category": "friends",
+            "comment": "",
             "plays_count": 0,
             "total_playing_seconds": 0,
             "playing_since": None,

@@ -26,7 +26,7 @@ export const EntryEditor =
         {
             const acceptedFields = [
                 'status', 'my_rating', 'preferred_group_size', 'category',
-                'plays_count', 'total_playing_seconds'
+                'plays_count', 'total_playing_seconds', 'comment'
             ];
             const changes = field ? { [field]: value } : value;
             const fields = Object.keys(changes);
@@ -141,6 +141,10 @@ export const EntryEditor =
         {
             this.requestChange(c, 'category');
         },
+        setComment(c)
+        {
+            this.requestChange(c, 'comment');
+        }
     },
     watch: {
         'game.plays_count'(value) {
@@ -158,6 +162,7 @@ export const EntryEditor =
             my_rating: this.game.my_rating,
             preferred_group_size: this.game.preferred_group_size,
             category: this.game.category,
+            comment: this.game.comment ?? '',
             plays_count: this.game.plays_count,
             total_playing_seconds: this.game.total_playing_seconds,
             },
@@ -174,6 +179,7 @@ export const EntryEditor =
                 my_rating: null, 
                 preferred_group_size: null, 
                 category: null,
+                comment: null,
                 plays_count: null,
                 total_playing_seconds: null,
             },
@@ -239,6 +245,21 @@ export const EntryEditor =
                         <button :disabled="displayed.preferred_group_size !== null && game.max_players <= displayed.preferred_group_size" @click="onPlusClick"> + </button>
                     </div>
                     <small class="field-error" v-if="errors.preferred_group_size">{{ errors.preferred_group_size }}</small>
+                </div>
+                
+                <div class="editor-field">
+                    <label>Comment
+                        <textarea
+                            rows="4"
+                            placeholder="Write your personal comment..."
+                            :value="displayed.comment"
+                            @change="setComment($event.target.value)">
+                        </textarea>
+                    </label>
+
+                    <small class="field-error" v-if="errors.comment">
+                        {{ errors.comment }}
+                    </small>
                 </div>
 
                 <div class="editor-field">
