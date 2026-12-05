@@ -262,7 +262,8 @@ button:disabled {
 }
 
 .entry-editor select,
-.entry-editor textarea {
+.entry-editor textarea,
+.entry-editor input[type="text"] {
     width: 100%;
     min-height: 38px;
     padding: 8px 10px;
@@ -377,4 +378,28 @@ button:disabled {
     .editor-field.time-stat-field {
         grid-template-columns: 1fr;
     }
+}
+
+.play-history {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.play-session {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid #c8ccda;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+}
+.play-session input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    height: 32px;
+    padding: 5px 8px;
+    font-size: 13px;
 }

@@ -26,7 +26,7 @@ export const EntryEditor =
         {
             const acceptedFields = [
                 'status', 'my_rating', 'preferred_group_size', 'category',
-                'plays_count', 'total_playing_seconds', 'comment'
+                'plays_count', 'total_playing_seconds', 'comment', 'play_history'
             ];
             const changes = field ? { [field]: value } : value;
             const fields = Object.keys(changes);
@@ -144,6 +144,28 @@ export const EntryEditor =
         setComment(c)
         {
             this.requestChange(c, 'comment');
+        },
+        formatSessionDate(date)
+        {
+            return new Date(date).toLocaleString();
+        },
+        setWinner(index, winner)
+        {
+            const history = this.displayed.play_history.map(
+                (session, i) => i === index
+                    ? { ...session, winner: winner }
+                    : session
+            );
+
+            this.requestChange(history, 'play_history');
+        },
+        removeSession(index)
+        {
+            const history = this.displayed.play_history.filter(
+                (session, i) => i !== index
+            );
+
+            this.requestChange(history, 'play_history');
         }
     },
     watch: {
@@ -152,6 +174,12 @@ export const EntryEditor =
         },
         'game.total_playing_seconds'(value) {
             this.displayed.total_playing_seconds = value;
+        },
+        'game.play_history'(value) {
+            if (!Object.hasOwn(this.waiting, 'play_history')) {
+                this.displayed.play_history = value ?? [];
+            }
+            this.confirmed.play_history = value ?? [];
         },
     },
     data() 
@@ -165,6 +193,7 @@ export const EntryEditor =
             comment: this.game.comment ?? '',
             plays_count: this.game.plays_count,
             total_playing_seconds: this.game.total_playing_seconds,
+            play_history: this.game.play_history ?? [],
             },
             confirmed: { 
                 status: this.game.status, 
@@ -173,6 +202,8 @@ export const EntryEditor =
                 category: this.game.category,
                 plays_count: this.game.plays_count,
                 total_playing_seconds: this.game.total_playing_seconds,
+                comment: this.game.comment ?? '',
+                play_history: this.game.play_history ?? [],
             },
             errors: { 
                 status: null, 
@@ -182,6 +213,7 @@ export const EntryEditor =
                 comment: null,
                 plays_count: null,
                 total_playing_seconds: null,
+                play_history: null,
             },
             waiting: {},
             busy: false,
@@ -248,21 +280,6 @@ export const EntryEditor =
                 </div>
                 
                 <div class="editor-field">
-                    <label>Comment
-                        <textarea
-                            rows="4"
-                            placeholder="Write your personal comment..."
-                            :value="displayed.comment"
-                            @change="setComment($event.target.value)">
-                        </textarea>
-                    </label>
-
-                    <small class="field-error" v-if="errors.comment">
-                        {{ errors.comment }}
-                    </small>
-                </div>
-
-                <div class="editor-field">
                     <div class="stat-adjuster">
                         <span>Times played</span>
                         <button type="button" aria-label="Decrease times played"
@@ -286,6 +303,66 @@ export const EntryEditor =
                     </div>
 
                     <small class="field-error time-stat-error" v-if="errors.total_playing_seconds">{{ errors.total_playing_seconds }}</small>
+                </div>
+
+                <div class="editor-field">
+                    <label>Comment
+                        <textarea
+                            rows="4"
+                            placeholder="Write your personal comment..."
+                            :value="displayed.comment"
+                            @input="setComment($event.target.value)">
+                        </textarea>
+                    </label>
+
+                    <small class="field-error" v-if="errors.comment">
+                        {{ errors.comment }}
+                    </small>
+                </div>
+
+                <div class="editor-field">
+                    <div class="play-history">
+                        <strong>Play history</strong>
+
+                        <p v-if="!displayed.play_history.length">
+                            No sessions recorded yet.
+                        </p>
+
+                        <div v-for="(session, index) in displayed.play_history"
+                            :key="index"
+                            class="play-session">
+
+                            <strong>
+                                {{ formatSessionDate(session.date) }}
+                            </strong>
+
+                            <div>
+                                Duration:
+                                {{ Math.round(session.duration_seconds / 60) }} min
+                            </div>
+
+                            <div>
+                                Players: {{ session.players ?? '-' }}
+                            </div>
+
+                            <label>Winner
+                                <input type="text"
+                                    placeholder="Winner's name"
+                                    :value="session.winner"
+                                    @input="setWinner(index, $event.target.value)">
+                            </label>
+
+                            <button type="button"
+                                    class="secondary"
+                                    @click="removeSession(index)">
+                                Delete session
+                            </button>
+                        </div>
+
+                        <small class="field-error" v-if="errors.play_history">
+                            {{ errors.play_history }}
+                        </small>
+                    </div>
                 </div>
 
             </div>

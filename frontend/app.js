@@ -288,6 +288,8 @@ createApp({
           notify("The play session could not be updated. Please try again.", "error");
           return;
         }
+        console.log("Current game:", currentGame);
+        console.log("Server response:", receipt.data);
         Object.assign(currentGame, receipt.data);
       } finally {
         const remainingIds = new Set(playPendingIds.value);
