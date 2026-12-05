@@ -115,3 +115,15 @@ export function getRandomGame(params) {
 export function getLibrary() {
     return request("/library");
 }
+
+export function createProfile(id) {
+    return request(`/profiles/${id}`, {
+        method: "POST"
+    });
+}
+
+export function deleteProfile(id) {
+    return request(`/profiles/${id}`, {
+        method: "DELETE"
+    });
+}

@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import Literal, Optional
 import random
+import shutil
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
@@ -192,6 +193,27 @@ def update_game_preferences(game_id: int, body: dict):
     if not (GAMES["id"] == game_id).any():
         raise HTTPException(404, "Unknown game")
     return update_preferences(game_id, body)
+
+@app.post("/profiles/{profile_id}")
+def create_profile(profile_id: UUID):
+    profile_dir = (
+        BASE_DIR / "data" / "profiles" / str(profile_id)
+    )
+
+    profile_dir.mkdir(parents=True, exist_ok=True)
+
+    return {"success": True}
+
+@app.delete("/profiles/{profile_id}")
+def delete_profile(profile_id: UUID):
+    profile_dir = (
+        BASE_DIR / "data" / "profiles" / str(profile_id)
+    )
+
+    if profile_dir.exists():
+        shutil.rmtree(profile_dir)
+
+    return {"success": True}
 
 # Must stay last: serves the frontend at http://localhost:8000/
 app.mount("/image", StaticFiles(directory=BASE_DIR / "image"), name="images")

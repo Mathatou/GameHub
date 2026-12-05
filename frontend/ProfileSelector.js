@@ -1,3 +1,5 @@
+import { notify } from "./notifications.js";
+import { createProfile, deleteProfile } from "./api.js";
 export const ProfileSelector = {
     emits: ["profile-changed"],
 
@@ -7,6 +9,7 @@ export const ProfileSelector = {
                 { id: "default", name: "Player 1" }
             ],
             activeProfile: "default",
+            profileBusy: false,
             editingProfile: null
         };
     },
@@ -51,16 +54,34 @@ export const ProfileSelector = {
             this.$emit("profile-changed", id);
         },
 
-        addProfile() {
-            const profile = {
-                id: crypto.randomUUID(),
-                name: ""
-            };
+        async addProfile() {
+            if (this.profileBusy) return;
 
-            this.profiles.push(profile);
+            this.profileBusy = true;
 
-            this.selectProfile(profile.id);
-            this.startRename(profile);
+            try {
+                const profile = {
+                    id: crypto.randomUUID(),
+                    name: this.getAvailableName()
+                };
+
+                const receipt = await createProfile(profile.id);
+
+                if (!receipt.ok) {
+                    notify(
+                        "Unable to create profile. Server unavailable or request failed.",
+                        "error"
+                    );
+                    return;
+                }
+
+                this.profiles.push(profile);
+                this.selectProfile(profile.id);
+                this.startRename(profile);
+
+            } finally {
+                this.profileBusy = false;
+            }
         },
 
         startRename(profile) {
@@ -79,33 +100,85 @@ export const ProfileSelector = {
         },
 
         renameProfile(profile, value) {
+            if (this.isNameTaken(value, profile.id)) {
+                notify(
+                    "A profile with this name already exists.",
+                    "error"
+                );
+                return;
+            }
+
             profile.name = value;
-            this.saveProfiles();
+
+            if (value.trim()) {
+                this.saveProfiles();
+            }
+        },
+
+        isNameTaken(name, id) {
+            return this.profiles.some(profile =>
+                profile.id !== id &&
+                profile.name.trim().toLowerCase() ===
+                name.trim().toLowerCase()
+            );
+        },
+
+        getAvailableName() {
+            let number = 1;
+
+            while (this.isNameTaken(`Player ${number}`, null)) {
+                number++;
+            }
+
+            return `Player ${number}`;
         },
 
         finishRename(profile) {
-            if (!profile.name.trim()) {
-                profile.name = "New profile";
+            const name = profile.name.trim();
+
+            if (!name || this.isNameTaken(name, profile.id)) {
+                profile.name = this.getAvailableName();
+            } else {
+                profile.name = name;
             }
 
             this.editingProfile = null;
             this.saveProfiles();
         },
 
-        removeProfile(id) {
-            if (id === "default") return;
+        async removeProfile(id) {
+            if (id === "default" || this.profileBusy) return;
 
-            this.profiles = this.profiles.filter(
-                profile => profile.id !== id
-            );
+            this.profileBusy = true;
 
-            if (this.activeProfile === id) {
-                this.selectProfile("default");
-            } else {
-                this.saveProfiles();
+            try {
+                const receipt = await deleteProfile(id);
+
+                if (!receipt.ok) {
+                    notify(
+                        "Unable to delete profile. Server unavailable or request failed.",
+                        "error"
+                    );
+                    return;
+                }
+
+                this.profiles = this.profiles.filter(
+                    profile => profile.id !== id
+                );
+
+                if (this.activeProfile === id) {
+                    this.selectProfile("default");
+                } else {
+                    this.saveProfiles();
+                }
+
+                notify("Profile deleted successfully.", "success");
+
+            } finally {
+                this.profileBusy = false;
             }
-        }
-    },
+                }
+        },
 
     template: `
         <aside class="profile-sidebar">
@@ -152,6 +225,7 @@ export const ProfileSelector = {
                     <button
                         v-if="profile.id !== 'default'"
                         class="profile-delete"
+                        :disabled="profileBusy"
                         title="Delete profile"
                         aria-label="Delete profile"
                         @click="removeProfile(profile.id)"
@@ -164,6 +238,7 @@ export const ProfileSelector = {
 
             <button
                 class="profile-add"
+                :disabled="profileBusy"
                 @click="addProfile"
             >
                 + Add profile

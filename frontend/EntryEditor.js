@@ -332,8 +332,8 @@ export const EntryEditor =
                             No sessions recorded yet.
                         </p>
 
-                        <div v-for="(session, index) in displayed.play_history"
-                            :key="index"
+                        <div v-for="session in displayed.play_history.slice(-1)"
+                            :key="displayed.play_history.length - 1"
                             class="play-session">
 
                             <strong>
@@ -353,12 +353,12 @@ export const EntryEditor =
                                 <input type="text"
                                     placeholder="Winner's name"
                                     :value="session.winner"
-                                    @input="setWinner(index, $event.target.value)">
+                                    @input="setWinner(displayed.play_history.length - 1, $event.target.value)">
                             </label>
 
                             <button type="button"
                                     class="secondary"
-                                    @click="removeSession(index)">
+                                    @click="removeSession(displayed.play_history.length - 1)">
                                 Delete session
                             </button>
                         </div>
