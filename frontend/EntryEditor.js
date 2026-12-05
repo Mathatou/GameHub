@@ -37,7 +37,7 @@ export const EntryEditor =
             }
             Object.assign(this.displayed, changes);
 
-            const receipt = await updateEntry(this.game.id, changes);
+            const receipt = await updateEntry(this.game.id, changes,this.profileId);
             if(receipt.ok)
             {
                 for(const f of acceptedFields)
@@ -185,6 +185,9 @@ export const EntryEditor =
     data() 
     {
         return {
+            profileId: localStorage.getItem(
+                "gamehub_active_profile"
+            ) || "default",
             displayed: {
             status: this.game.status,
             my_rating: this.game.my_rating,

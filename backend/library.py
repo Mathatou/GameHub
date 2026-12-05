@@ -3,6 +3,7 @@ from typing import TypedDict
 import json
 import time
 from datetime import datetime
+from .profiles import get_profile_file
 
 
 
@@ -63,10 +64,13 @@ class InvalidEntryError(LibraryError):
 class GameCurrentlyPlayingError(LibraryError):
     pass
 
+
 # read the library from disk
 def read_lib() -> Library:
-    if LIBRARY_FILE.exists():
-        data = json.loads(LIBRARY_FILE.read_text())
+    library_file = get_profile_file(LIBRARY_FILE)
+
+    if library_file.exists():
+        data = json.loads(library_file.read_text())
         return {
             int(key): {**DEFAULT_ENTRY, **value}
             for key, value in data.items()
@@ -75,10 +79,14 @@ def read_lib() -> Library:
 
     
 # write the library to disk
-def write_lib(pDict: Library) -> None :
-    if not LIBRARY_FILE.parent.exists():
-        LIBRARY_FILE.parent.mkdir(parents=True)
-    LIBRARY_FILE.write_text(json.dumps(pDict))
+def write_lib(pDict: Library) -> None:
+    library_file = get_profile_file(LIBRARY_FILE)
+
+    library_file.parent.mkdir(
+        parents=True, exist_ok=True
+    )
+
+    library_file.write_text(json.dumps(pDict))
     
 
 #add entry pEntry to library
@@ -242,7 +250,7 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
             except (ValueError, TypeError):
                 raise InvalidEntryError(
                     "Invalid session date."
-                )
+            )
     lib[pID].update(pUpdatedEntry)
     write_lib(lib)
     return lib[pID]

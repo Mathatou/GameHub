@@ -25,10 +25,34 @@ from .preferences import (
     update_preferences,
     InvalidPreferencesError,
 )
+from uuid import UUID
+from .profiles import ACTIVE_PROFILE
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 app = FastAPI(title="Board Game Finder")
 GAMES = load_games()
+
+@app.middleware("http")
+async def profile_middleware(request, call_next):
+    profile_id = request.headers.get(
+        "X-Profile-ID", "default"
+    )
+
+    if profile_id != "default":
+        try:
+            profile_id = str(UUID(profile_id))
+        except ValueError:
+            return JSONResponse(
+                status_code=400,
+                content={"detail": "Invalid profile ID"}
+            )
+
+    token = ACTIVE_PROFILE.set(profile_id)
+
+    try:
+        return await call_next(request)
+    finally:
+        ACTIVE_PROFILE.reset(token)
 
 # === EXCEPTION HANDLERS ===
 @app.exception_handler(InvalidEntryError)

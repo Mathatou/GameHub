@@ -20,6 +20,10 @@ import {
   EntryEditor
 }from "./EntryEditor.js";
 
+import {
+  ProfileSelector
+}from "./ProfileSelector.js";
+
 const { createApp, ref, computed } = Vue;
 function describeGame(g) {
   return `${g.name} (${g.min_players}-${g.max_players} players, ` +
@@ -93,7 +97,7 @@ const GameCard = {
 };
 
 createApp({
-  components: { GameCard },
+  components: { GameCard, ProfileSelector },
   setup() {
     // Interface state: when these change, the page updates by itself
     const players = ref("");
@@ -112,6 +116,11 @@ createApp({
     const preferencePendingIds = ref(new Set());
     const playPendingIds = ref(new Set());
     const libraryReady = ref(false);
+    const activeProfile = ref(
+    localStorage.getItem("gamehub_active_profile") || "default"
+    );
+
+    const switchingProfile = ref(false);
 
     const message = computed(() => {
       if (count.value === null) return "";
@@ -288,8 +297,6 @@ createApp({
           notify("The play session could not be updated. Please try again.", "error");
           return;
         }
-        console.log("Current game:", currentGame);
-        console.log("Server response:", receipt.data);
         Object.assign(currentGame, receipt.data);
       } finally {
         const remainingIds = new Set(playPendingIds.value);
@@ -334,6 +341,26 @@ createApp({
       }
     }
 
+    async function changeProfile(id) {
+      activeProfile.value = id;
+      switchingProfile.value = true;
+
+      games.value = [];
+      count.value = null;
+      randomGame.value = null;
+      noRandom.value = false;
+
+      libraryIds.value = new Set();
+      libraryReady.value = false;
+
+      try {
+          await loadLibrary();
+          await search();
+      } finally {
+          switchingProfile.value = false;
+      }
+  }
+
     void loadLibrary();
 
     return {
@@ -342,6 +369,7 @@ createApp({
       libraryIds, pendingIds, preferencePendingIds, playPendingIds, libraryReady,
       search, pickRandom, addGame, removeGame, togglePlay, updatePreference,  describeGame,
       lNotifications, dismissNotification, runNotificationAction,handleGameNotInLibrary,
+      activeProfile,switchingProfile,changeProfile,
     };
   },
 }).mount("#app");

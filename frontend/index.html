@@ -15,6 +15,10 @@
   <main id="app">
     <h1>Board Game Finder</h1>
 
+    <profile-selector
+      @profile-changed="changeProfile">
+    </profile-selector>
+
     <section id="notifications" aria-live="polite">
       <div
         v-for="notification in lNotifications"
@@ -61,7 +65,7 @@
     </div>
 
     <ul id="results">
-      <game-card v-for="game in games" :key="game.id" :game="game"
+      <game-card v-for="game in games" :key="activeProfile + '-' + game.id" :game="game"
                  :in-library="libraryIds.has(game.id)"
                  :pending="pendingIds.has(game.id)"
                  :library-ready="libraryReady"
