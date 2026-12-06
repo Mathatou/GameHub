@@ -76,6 +76,16 @@ In `backend/main.py`, `search(..., include_hidden=False)` builds `hidden_ids` an
 
 `add_preferences(records)` adds `favorite` and `hidden` booleans to results before they are returned to the interface. New catalog records therefore have explicit false values even when no preference has yet been saved.
 
+### Action feedback and tester feedback
+
+After a preference update succeeds, `updatePreference()` in `frontend/app.js` displays a success notification:
+
+- Favoriting or unfavoriting a game confirms that it was added to or removed from favorites.
+- Hiding or showing a game confirms the change. If **Show hidden games** is enabled, the hide notification clarifies that the game remains visible because hidden games are included.
+- The eye icon is crossed out when its action is to hide a game, and becomes an open eye when its action is to show a hidden game.
+
+These changes followed a usability test. The tester understood the Play button and its effects clearly, found the Favorite button relatively quickly, and noticed the favorite color change. They noticed the favorite-first search ordering later, but still considered the interaction acceptable. The Hide action was less clear: the card disappeared immediately, and the eye symbol suggested viewing rather than hiding. In response, the interface now confirms favorite and hide changes with notifications, and uses a crossed-out eye for the hide action to make its meaning clearer.
+
 ## 3. Play count and total playing time
 
 ### Library entry fields
