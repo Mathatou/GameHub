@@ -1,0 +1,97 @@
+%PDF-1.4
+%Plain black and white report
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 4375 >>
+stream
+0 0 0 rg
+0 0 0 RG
+0.5 w
+BT /F2 17 Tf 1 0 0 1 40.00 795.00 Tm (GameHub Feature Test Report) Tj ET
+BT /F1 10 Tf 1 0 0 1 40.00 777.00 Tm (Favorite, Hidden, Play Time, and Play Count) Tj ET
+BT /F1 9 Tf 1 0 0 1 40.00 755.00 Tm (This report describes a small test of four GameHub features. One tester tried the features and said what they) Tj ET
+BT /F1 9 Tf 1 0 0 1 40.00 743.00 Tm (did. This was an informal test, not a timed study.) Tj ET
+BT /F1 9 Tf 1 0 0 1 40.00 726.00 Tm (Separate app checks confirmed that favorites are saved and sorted first, hidden games can be shown or hidden,) Tj ET
+BT /F1 9 Tf 1 0 0 1 40.00 714.00 Tm (and play time and count are saved. Manual changes and reset were also checked.) Tj ET
+BT /F2 11 Tf 1 0 0 1 40.00 690.00 Tm (Results) Tj ET
+40.00 661.00 515.00 22.00 re S
+0.50 w 125.00 683.00 m 125.00 661.00 l S
+0.50 w 365.00 683.00 m 365.00 661.00 l S
+BT /F2 8.5 Tf 1 0 0 1 47.00 668.50 Tm (Feature) Tj ET
+BT /F2 8.5 Tf 1 0 0 1 132.00 668.50 Tm (What we found) Tj ET
+BT /F2 8.5 Tf 1 0 0 1 372.00 668.50 Tm (What we learned) Tj ET
+40.00 613.00 515.00 48.00 re S
+0.50 w 125.00 661.00 m 125.00 613.00 l S
+0.50 w 365.00 661.00 m 365.00 613.00 l S
+BT /F2 8.7 Tf 1 0 0 1 47.00 645.30 Tm (Favorite) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 645.80 Tm (The tester found the heart quickly and noticed the) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 635.60 Tm (card color. They noticed later that favorites move to) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 625.40 Tm (the top, but said this was okay.) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 645.80 Tm (A color change is easy to see. A change in) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 635.60 Tm (result order is less clear.) Tj ET
+40.00 548.00 515.00 65.00 re S
+0.50 w 125.00 613.00 m 125.00 548.00 l S
+0.50 w 365.00 613.00 m 365.00 548.00 l S
+BT /F2 8.7 Tf 1 0 0 1 47.00 597.30 Tm (Hidden) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 597.80 Tm (The tester was confused when the game disappeared. The) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 587.60 Tm (eye looked like a show button.) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 597.80 Tm (Hiding needs a clear sign and message. A) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 587.60 Tm (crossed-out eye and hide/show messages) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 577.40 Tm (were added. The message explains if the) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 567.20 Tm (game stays visible because Show hidden) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 557.00 Tm (games is on.) Tj ET
+40.00 493.20 515.00 54.80 re S
+0.50 w 125.00 548.00 m 125.00 493.20 l S
+0.50 w 365.00 548.00 m 365.00 493.20 l S
+BT /F2 8.7 Tf 1 0 0 1 47.00 532.30 Tm (Play time) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 532.80 Tm (The tester understood Play and Stop. App checks) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 522.60 Tm (confirmed that time is added when Stop is clicked. The) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 512.40 Tm (tester did not separately rate the time display or) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 502.20 Tm (editor.) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 532.80 Tm (Keep Play and Stop clear. Show the total) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 522.60 Tm (time in minutes.) Tj ET
+40.00 438.40 515.00 54.80 re S
+0.50 w 125.00 493.20 m 125.00 438.40 l S
+0.50 w 365.00 493.20 m 365.00 438.40 l S
+BT /F2 8.7 Tf 1 0 0 1 47.00 477.50 Tm (Play count) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 478.00 Tm (App checks confirmed that the count goes up after a) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 467.80 Tm (session. We also checked the plus/minus controls and) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 457.60 Tm (reset. The tester gave no separate feedback on the) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 132.00 447.40 Tm (count.) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 478.00 Tm (Make automatic counting and manual changes) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 467.80 Tm (easy to understand. No comment does not) Tj ET
+BT /F1 8.2 Tf 1 0 0 1 372.00 457.60 Tm (mean everyone will understand it.) Tj ET
+BT /F2 10 Tf 1 0 0 1 40.00 415.40 Tm (Main lessons) Tj ET
+BT /F1 8.5 Tf 1 0 0 1 40.00 400.90 Tm (Play and Stop were easy for the tester to understand. The favorite color was noticed before the change in order.) Tj ET
+BT /F1 8.5 Tf 1 0 0 1 40.00 389.90 Tm (Hiding a game was confusing, so the icon and message were improved. Only one tester took part, so these results may) Tj ET
+BT /F1 8.5 Tf 1 0 0 1 40.00 378.90 Tm (not reflect every user. A future test could check the changes with more people.) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000039 00000 n 
+0000000088 00000 n 
+0000000145 00000 n 
+0000000281 00000 n 
+0000000378 00000 n 
+0000000480 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+4907
+%%EOF
