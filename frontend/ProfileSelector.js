@@ -1,3 +1,8 @@
+/*
+ * GameHub - frontend/ProfileSelector.js
+ * Vue component: sidebar to create, rename, delete and switch user profiles.
+ * Author: Rayan Abdelmeguid
+ */
 import { notify } from "./notifications.js";
 import { createProfile, deleteProfile, getLibrary  } from "./api.js";
 export const ProfileSelector = {

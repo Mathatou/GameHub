@@ -1,3 +1,6 @@
+# GameHub - backend/filters.py
+# Filters and sorts the catalog DataFrame according to the search criteria.
+# Author: Hadrien Chenal
 def filter_games(
     df,
     players=None,

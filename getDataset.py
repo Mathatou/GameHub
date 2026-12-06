@@ -1,3 +1,6 @@
+# GameHub - getDataset.py
+# Downloads the board-games dataset from Kaggle into data/.
+# Author: Mathias Aubry
 import kagglehub
 from pathlib import Path
 

@@ -1,3 +1,10 @@
+/*
+ * GameHub - frontend/api.js
+ * Client side of the HTTP API: every request returns a Receipt.
+ * Authors: Mathias Aubry (Receipt, request helper, catalog and library calls),
+ *          Hadrien Chenal (preferences and play calls), Rayan Abdelmeguid (profile header and profile calls)
+ */
+// Author: Mathias Aubry
 /// A class representing the result of an HTTP request. 
 // It includes the status code, response data, and any error message.
 class Receipt {
@@ -9,6 +16,7 @@ class Receipt {
     }
 }
 
+// Author: Mathias Aubry; X-Profile-ID header: Rayan Abdelmeguid
 // Helper function
 // For functions : addGameToLib, removeGameFromLib, getGame, getRandomGame, getLibrary, updateEntry, updatePreferences
 // Makes an HTTP request to the specified URL with the given options and returns a Receipt object.
@@ -70,6 +78,7 @@ async function request(url, options = {}, profileId = null) {
     return new Receipt(response.status, data, errorMessage);
 }
 
+// Author: Mathias Aubry (profileId parameter: Rayan Abdelmeguid)
 export function updateEntry(gameId,body, profileId = null)
 {
     return request(`/library/${gameId}`, 
@@ -82,6 +91,7 @@ export function updateEntry(gameId,body, profileId = null)
         );
 }
 
+// Author: Hadrien Chenal
 export function updatePreferences(gameId,body) 
 {
     return request(`/games/${gameId}/preferences`, 
@@ -92,36 +102,44 @@ export function updatePreferences(gameId,body)
         });
 }
 
+// Author: Hadrien Chenal
 export function toggleGamePlay(gameId) {
     return request(`/library/${gameId}/play`, { method: "POST" });
 }
 
+// Author: Mathias Aubry
 export function addGameToLib(id) {
     return request(`/library/${id}`, { method: "POST" });
 }
 
+// Author: Mathias Aubry
 export function removeGameFromLib(id) {
     return request(`/library/${id}`, { method: "DELETE" });
 }
 
+// Author: Mathias Aubry
 export function getGame(params) {
     return request(`/games?${params}`);
 }
 
+// Author: Mathias Aubry
 export function getRandomGame(params) {
     return request(`/games/random?${params}`);
 }
 
+// Author: Mathias Aubry
 export function getLibrary() {
     return request("/library");
 }
 
+// Author: Rayan Abdelmeguid
 export function createProfile(id) {
     return request(`/profiles/${id}`, {
         method: "POST"
     });
 }
 
+// Author: Rayan Abdelmeguid
 export function deleteProfile(id) {
     return request(`/profiles/${id}`, {
         method: "DELETE"

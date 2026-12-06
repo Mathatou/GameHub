@@ -1,3 +1,8 @@
+# GameHub - backend/main.py
+# Controller: FastAPI application, HTTP routes, error handlers, static frontend.
+# Authors: Hadrien Chenal (application setup, catalog search, random pick, preferences and play routes),
+#          Mathias Aubry (library routes and exception handlers),
+#          Rayan Abdelmeguid (profile middleware and profile routes)
 from pathlib import Path
 from typing import Literal, Optional
 import random
@@ -33,6 +38,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 app = FastAPI(title="Board Game Finder")
 GAMES = load_games()
 
+# Author: Rayan Abdelmeguid
 @app.middleware("http")
 async def profile_middleware(request, call_next):
     profile_id = request.headers.get(
@@ -55,6 +61,7 @@ async def profile_middleware(request, call_next):
     finally:
         ACTIVE_PROFILE.reset(token)
 
+# Exception handlers - Author: Mathias Aubry (GameCurrentlyPlayingError and InvalidPreferencesError handlers registered by Hadrien Chenal)
 # === EXCEPTION HANDLERS ===
 @app.exception_handler(InvalidEntryError)
 async def invalid_entry_handler(request, exc):
@@ -92,6 +99,7 @@ async def invalid_preferences_handler(request, exc):
     )
 # === EXCEPTION HANDLERS ===
 
+# Author: Hadrien Chenal (library source filter: Mathias Aubry)
 def search(players, max_time, max_complexity, source, pLib, include_hidden=False):
     only_ids = pLib.keys() if source == "library" else None
     preferences = read_preferences()
@@ -114,6 +122,7 @@ def search(players, max_time, max_complexity, source, pLib, include_hidden=False
     )
 
 
+# Author: Hadrien Chenal
 def add_preferences(records):
     preferences = read_preferences()
     for record in records:
@@ -123,6 +132,7 @@ def add_preferences(records):
     return records
 
 
+# Author: Hadrien Chenal (library source handling: Mathias Aubry)
 @app.get("/games")
 def get_games(players: Optional[int] = Query(None, ge=1),
               max_time: Optional[int] = Query(None, ge=1),
@@ -140,6 +150,7 @@ def get_games(players: Optional[int] = Query(None, ge=1),
     return {"count": len(result), "games": records}
 
 
+# Author: Hadrien Chenal (library source handling: Mathias Aubry)
 @app.get("/games/random")   # must be declared before any /games/{id} route
 def random_game(players: Optional[int] = Query(None, ge=1),
                 max_time: Optional[int] = Query(None, ge=1),
@@ -156,28 +167,33 @@ def random_game(players: Optional[int] = Query(None, ge=1),
         return add_preferences([result[random_index]])[0]
     return add_preferences([result.sample(1).iloc[0].to_dict()])[0]
 
+# Authors: Hadrien Chenal (route), Mathias Aubry (library join)
 @app.get("/library")
 def get_library():
     lib = read_lib()
     records = GAMES[GAMES["id"].isin(lib.keys())].to_dict("records") 
     return join_records_and_library(records, lib) 
 
+# Authors: Hadrien Chenal (route), Mathias Aubry (library model call)
 @app.post("/library/{game_id}")
 def add_to_library(game_id: int):
     if not (GAMES["id"] == game_id).any():
         raise HTTPException(404, "Unknown game")
     return add_to_lib(game_id)
     
+# Authors: Hadrien Chenal (route), Mathias Aubry (library model call)
 @app.delete("/library/{game_id}")
 def remove_from_library(game_id: int):
     if not (GAMES["id"] == game_id).any():
         raise HTTPException(404, "Unknown game")
     return {"library_size": remove_from_lib(game_id)}
 
+# Author: Hadrien Chenal
 @app.post("/library/{game_id}/play")
 def toggle_game_play(game_id: int):
     return toggle_play(game_id)
         
+# Author: Mathias Aubry
 @app.patch("/library/{game_id}")
 def update_library(game_id: int, body : dict):
     # let body be a dict so that it is catched by the Exceptions
@@ -188,12 +204,14 @@ def update_library(game_id: int, body : dict):
     max_players = int(game.iloc[0]["max_players"])
     return update_entry(game_id, (min_players, max_players),body)
 
+# Author: Hadrien Chenal
 @app.patch("/games/{game_id}/preferences")
 def update_game_preferences(game_id: int, body: dict):
     if not (GAMES["id"] == game_id).any():
         raise HTTPException(404, "Unknown game")
     return update_preferences(game_id, body)
 
+# Author: Rayan Abdelmeguid
 @app.post("/profiles/{profile_id}")
 def create_profile(profile_id: UUID):
     profile_dir = (
@@ -204,6 +222,7 @@ def create_profile(profile_id: UUID):
 
     return {"success": True}
 
+# Author: Rayan Abdelmeguid
 @app.delete("/profiles/{profile_id}")
 def delete_profile(profile_id: UUID):
     profile_dir = (

@@ -1,3 +1,8 @@
+/*
+ * GameHub - frontend/EntryEditor.js
+ * Authors: Mathias Aubry (editor component, optimistic update queue, status/category/rating/group size, collapsible panel),
+ *          Hadrien Chenal (play statistics editing), Rayan Abdelmeguid (comment, play history, active profile)
+ */
 // Per-card editor: accepts the game prop, emits not-in-library on a 404, and saves through updateEntry.
 // Changes display immediately; successful responses confirm them, while failures roll back only
 // when no newer value for that field is waiting.
@@ -9,6 +14,7 @@ export const EntryEditor =
     emits: ["not-in-library"],
     methods:
     {
+        // Author: Mathias Aubry
         getErrorMessage(receipt)
         {
             if (receipt.status === 422)
@@ -22,6 +28,7 @@ export const EntryEditor =
             return "Your change could not be saved. Please try again.";
         },
 
+        // Author: Mathias Aubry (accepted fields list: Hadrien Chenal)
         async sendChanges(value, field)
         {
             const acceptedFields = [
@@ -68,6 +75,7 @@ export const EntryEditor =
                 }
             }
         },
+        // Author: Mathias Aubry
         requestChange(value, field)
         {
             if (value === this.displayed[field]) return;   // no-op rule
@@ -76,6 +84,7 @@ export const EntryEditor =
             this.waiting[field] = value;
             void this.processQueue();
         },
+        // Author: Mathias Aubry
         async processQueue()
         {
             if (this.busy) return;
@@ -91,6 +100,7 @@ export const EntryEditor =
                 this.busy = false;
             }
         },
+        // Author: Hadrien Chenal
         adjustPlayStat(field, amount)
         {
             this.requestChange(
@@ -98,11 +108,13 @@ export const EntryEditor =
                 field
             );
         },
+        // Author: Hadrien Chenal
         resetPlayStats()
         {
             this.requestChange(0, "plays_count");
             this.requestChange(0, "total_playing_seconds");
         },
+        // Author: Mathias Aubry
         onMinusClick() 
         {
             const current = this.displayed.preferred_group_size;
@@ -113,6 +125,7 @@ export const EntryEditor =
                 this.requestChange(current - 1,"preferred_group_size");
         
         },
+        // Author: Mathias Aubry
         onPlusClick() 
         {
             const current = this.displayed.preferred_group_size;
@@ -129,6 +142,7 @@ export const EntryEditor =
                 this.requestChange(current + 1,"preferred_group_size" );
         },
         
+        // setRating, setStatus, setCategory - Author: Mathias Aubry
         setRating(n) 
         {
             this.requestChange(n, 'my_rating');
@@ -141,14 +155,17 @@ export const EntryEditor =
         {
             this.requestChange(c, 'category');
         },
+        // Author: Rayan Abdelmeguid
         setComment(c)
         {
             this.requestChange(c, 'comment');
         },
+        // Author: Rayan Abdelmeguid
         formatSessionDate(date)
         {
             return new Date(date).toLocaleString();
         },
+        // Author: Rayan Abdelmeguid
         setWinner(index, winner)
         {
             const history = this.displayed.play_history.map(
@@ -159,6 +176,7 @@ export const EntryEditor =
 
             this.requestChange(history, 'play_history');
         },
+        // Author: Rayan Abdelmeguid
         removeSession(index)
         {
             const history = this.displayed.play_history.filter(
@@ -168,6 +186,7 @@ export const EntryEditor =
             this.requestChange(history, 'play_history');
         }
     },
+    // Author: Mathias Aubry
     computed: {
         statusLabel()
         {
@@ -178,16 +197,7 @@ export const EntryEditor =
             return { solo: "Solo", friends: "Friends", party: "Party", family: "Family" }[this.displayed.category] ?? "No category";
         }
     },
-    computed: {
-        statusLabel()
-        {
-            return { to_play: "To play", played: "Played", loaned: "Loaned" }[this.displayed.status] ?? "-";
-        },
-        categoryLabel()
-        {
-            return { solo: "Solo", friends: "Friends", party: "Party", family: "Family" }[this.displayed.category] ?? "No category";
-        }
-    },
+    // Author: Hadrien Chenal (play_history watcher: Rayan Abdelmeguid)
     watch: {
         'game.plays_count'(value) {
             this.displayed.plays_count = value;
@@ -202,6 +212,7 @@ export const EntryEditor =
             this.confirmed.play_history = value ?? [];
         },
     },
+    // Author: Mathias Aubry (play-stat fields: Hadrien Chenal; comment, play_history, profileId: Rayan Abdelmeguid)
     data() 
     {
         return {
@@ -244,6 +255,7 @@ export const EntryEditor =
         };
     },
     
+    // Template - Author: Mathias Aubry (play statistics: Hadrien Chenal; comment and play history: Rayan Abdelmeguid)
     template:
         `
             <details class="entry-editor" v-if="available">

@@ -1,4 +1,5 @@
 @echo off
+@REM GameHub setup (Windows) - Author: Mathias Aubry
 setlocal
 
 cd /d "%~dp0"

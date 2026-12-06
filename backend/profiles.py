@@ -1,3 +1,6 @@
+# GameHub - backend/profiles.py
+# Resolves the data file of the active user profile (one folder per profile).
+# Author: Rayan Abdelmeguid
 from pathlib import Path
 from contextvars import ContextVar
 

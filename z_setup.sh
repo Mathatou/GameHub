@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# GameHub setup (Linux/macOS) - Author: Mathias Aubry
 
 set -euo pipefail
 

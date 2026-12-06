@@ -1,3 +1,6 @@
+# GameHub - backend/data.py
+# Loads the board-game catalog (data/bgg_dataset.csv) into a pandas DataFrame.
+# Authors: Hadrien Chenal (CSV loading, column mapping), Mathias Aubry (dataset cleaning)
 from pathlib import Path
 import pandas as pd
 
@@ -15,6 +18,7 @@ COLUMNS = {
 }
 
 
+# Author: Hadrien Chenal (call to clean_dataset added by Mathias Aubry)
 def load_games() -> pd.DataFrame:
     df = pd.read_csv(CSV_PATH, sep=";", decimal=",")
     df = df.rename(columns=COLUMNS)[list(COLUMNS.values())]
@@ -22,6 +26,7 @@ def load_games() -> pd.DataFrame:
 
     return df.reset_index(drop=True)
 
+# Authors: Mathias Aubry, Hadrien Chenal (initial dropna filter)
 def clean_dataset(df: pd.DataFrame) -> pd.DataFrame:
     # We want only the games that have a name, a minimum and maximum number of players, and a playing time.
     df = df.dropna(subset=["id", "name", "min_players", "max_players", "playing_time"])

@@ -1,3 +1,10 @@
+/*
+ * GameHub - frontend/app.js
+ * Main Vue application: page state, game cards, search, library and preference actions.
+ * Authors: Hadrien Chenal (initial application, GameCard, search filters, preferences, play timer),
+ *          Mathias Aubry (library state, add/remove, notifications, error handling),
+ *          Rayan Abdelmeguid (profiles)
+ */
 import {
   getGame,
   getRandomGame,
@@ -25,12 +32,14 @@ import {
 }from "./ProfileSelector.js";
 
 const { createApp, ref, computed } = Vue;
+// Author: Hadrien Chenal
 function describeGame(g) {
   return `${g.name} (${g.min_players}-${g.max_players} players, ` +
          `${g.playing_time} min, complexity ${g.complexity.toFixed(1)})`;
 }
 
 
+// Author: Hadrien Chenal; library button states and entry editor: Mathias Aubry
 // Component: one game card with its button
 const GameCard = {
   props: ["game", "inLibrary", "pending", "libraryReady", "editable", "preferencePending", "playPending"],
@@ -96,6 +105,7 @@ const GameCard = {
     </li>`,
 };
 
+// Application root - Author: Hadrien Chenal (library state: Mathias Aubry, profile state: Rayan Abdelmeguid)
 createApp({
   components: { GameCard, ProfileSelector },
   setup() {
@@ -129,6 +139,7 @@ createApp({
              (count.value > shown ? ` (showing ${shown})` : "");
     });
 
+    // Author: Mathias Aubry
     function operationErrorMessage(receipt, operation) {
       if (receipt.status === null) {
         return "Can't reach the server. Check that it is running and try again.";
@@ -143,6 +154,7 @@ createApp({
       return messages[operation] ?? "Something went wrong. Please try again.";
     }
 
+    // Author: Mathias Aubry
     function setLibraryMembership(id, isInLibrary) {
       const updatedIds = new Set(libraryIds.value);
       if (isInLibrary) {
@@ -153,6 +165,7 @@ createApp({
       libraryIds.value = updatedIds;
     }
 
+    // Author: Mathias Aubry
     function setPending(id, isPending) {
       const updatedIds = new Set(pendingIds.value);
       if (isPending) {
@@ -163,6 +176,7 @@ createApp({
       pendingIds.value = updatedIds;
     }
 
+    // Author: Mathias Aubry
     function removeFromLibraryResults(id) {
       if (listSource.value !== "library") return;
       games.value = games.value.filter((game) => game.id !== id);
@@ -171,6 +185,7 @@ createApp({
       }
     }
 
+    // Author: Mathias Aubry
     async function loadLibrary() {
       const receipt = await getLibrary();
       if (!receipt.ok) {
@@ -186,12 +201,14 @@ createApp({
       libraryReady.value = true;
     }
 
+    // Author: Mathias Aubry
     async function runNotificationAction(notification) {
       const action = notification.action;
       dismissNotification(notification.id);
       if (action) await action();
     }
 
+    // Author: Hadrien Chenal
     // Blank fields are simply not sent, so the backend ignores them
     function buildParams(usedSource) {
       const params = new URLSearchParams({ source: usedSource });
@@ -203,6 +220,7 @@ createApp({
       return params;
     }
 
+    // Authors: Mathias Aubry, Hadrien Chenal
     async function search() {
       const usedSource = source.value;
       randomGame.value = null;
@@ -218,6 +236,7 @@ createApp({
       return true;
     }
 
+    // Author: Mathias Aubry
     async function pickRandom() {
       randomGame.value = null;
       noRandom.value = false;
@@ -233,6 +252,7 @@ createApp({
       randomGame.value = receipt.data;
     }
 
+    // Author: Mathias Aubry
     async function addGame(id) {
       if (pendingIds.value.has(id)) return;
       setPending(id, true);
@@ -257,6 +277,7 @@ createApp({
       }
     }
 
+    // Author: Mathias Aubry (409 active-session message: Hadrien Chenal)
     async function removeGame(id) {
       if (pendingIds.value.has(id)) return;
       const gameName = games.value.find((game) => game.id === id)?.name ?? "Game";
@@ -280,9 +301,11 @@ createApp({
         setPending(id, false);
       }
     }
+    // Author: Mathias Aubry
     function handleGameNotInLibrary(id) {
       setLibraryMembership(id, false);
     }
+    // Author: Hadrien Chenal
     async function togglePlay(id) {
       if (playPendingIds.value.has(id)) return;
       const currentGame = games.value.find((game) => game.id === id);
@@ -305,6 +328,7 @@ createApp({
       }
     }
 
+    // Author: Hadrien Chenal (fallback when the refresh fails: Mathias Aubry)
     async function updatePreference(id, field, value) {
       if (preferencePendingIds.value.has(id)) return;
       const currentGame = games.value.find((game) => game.id === id);
@@ -341,6 +365,7 @@ createApp({
       }
     }
 
+    // Author: Rayan Abdelmeguid
     async function changeProfile(id) {
       activeProfile.value = id;
       switchingProfile.value = true;
