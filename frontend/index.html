@@ -44,8 +44,8 @@
     <!-- Search panel - Hadrien Chenal -->
     <section class="panel">
       <div class="source">
-        <label><input type="radio" value="catalog" v-model="source"> Catalog</label>
-        <label><input type="radio" value="library" v-model="source"> My library</label>
+        <label><input type="radio" value="catalog" v-model="source" @change="search"> Catalog</label>
+        <label><input type="radio" value="library" v-model="source" @change="search"> My library</label>
       </div>
       <div class="source">
         <label><input type="checkbox" v-model="includeHidden" @change="search"> Show hidden games</label>
