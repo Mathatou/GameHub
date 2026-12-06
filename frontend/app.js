@@ -70,6 +70,7 @@ const GameCard = {
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
             <circle cx="12" cy="12" r="3"></circle>
+            <line v-if="!game.hidden" x1="3" y1="3" x2="21" y2="21"></line>
           </svg>
         </button>
       </div>
@@ -312,6 +313,26 @@ createApp({
         }
 
         currentGame[field] = value;
+        const gameName = currentGame.name;
+        if (field === "favorite") {
+          notify(
+            value
+              ? `${gameName} added to favorites.`
+              : `${gameName} removed from favorites.`,
+            "success"
+          );
+        } else if (field === "hidden") {
+          const visibilityNote = value && includeHidden.value
+            ? " It remains visible because Show hidden games is enabled."
+            : "";
+          notify(
+            value
+              ? `${gameName} hidden from search results.${visibilityNote}`
+              : `${gameName} is no longer hidden.`,
+            "success"
+          );
+        }
+
         if (field === "hidden" && value && !includeHidden.value) {
           const refreshed = await search();
           if (!refreshed) {
