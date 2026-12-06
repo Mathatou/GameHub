@@ -8,13 +8,13 @@ dependencies, and download the board-games dataset into `data/`.
 ### Linux and macOS
 
 ```bash
-chmod +x setup.sh
-./setup.sh
+chmod +x z_setup.sh
+./z_setup.sh
 ```
 
 ### Windows
 
-Run `setup.bat` from the project directory.
+Run `z_setup.bat` from the project directory.
 
 The dataset is downloaded from
 [Kaggle](https://www.kaggle.com/datasets/andrewmvd/board-games). Kaggle
