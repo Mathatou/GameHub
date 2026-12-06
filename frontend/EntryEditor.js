@@ -1,3 +1,8 @@
+/*
+ * GameHub - frontend/EntryEditor.js
+ * Authors: Mathias Aubry (editor component, optimistic update queue, status/category/rating/group size, collapsible panel),
+ *          Hadrien Chenal (play statistics editing), Rayan Abdelmeguid (comment, play history, active profile)
+ */
 // Per-card editor: accepts the game prop, emits not-in-library on a 404, and saves through updateEntry.
 // Changes display immediately; successful responses confirm them, while failures roll back only
 // when no newer value for that field is waiting.
@@ -9,6 +14,7 @@ export const EntryEditor =
     emits: ["not-in-library"],
     methods:
     {
+        // Author: Mathias Aubry
         getErrorMessage(receipt)
         {
             if (receipt.status === 422)
@@ -22,11 +28,12 @@ export const EntryEditor =
             return "Your change could not be saved. Please try again.";
         },
 
+        // Author: Mathias Aubry (accepted fields list: Hadrien Chenal)
         async sendChanges(value, field)
         {
             const acceptedFields = [
                 'status', 'my_rating', 'preferred_group_size', 'category',
-                'plays_count', 'total_playing_seconds'
+                'plays_count', 'total_playing_seconds', 'comment', 'play_history'
             ];
             const changes = field ? { [field]: value } : value;
             const fields = Object.keys(changes);
@@ -37,7 +44,7 @@ export const EntryEditor =
             }
             Object.assign(this.displayed, changes);
 
-            const receipt = await updateEntry(this.game.id, changes);
+            const receipt = await updateEntry(this.game.id, changes,this.profileId);
             if(receipt.ok)
             {
                 for(const f of acceptedFields)
@@ -68,6 +75,7 @@ export const EntryEditor =
                 }
             }
         },
+        // Author: Mathias Aubry
         requestChange(value, field)
         {
             if (value === this.displayed[field]) return;   // no-op rule
@@ -76,6 +84,7 @@ export const EntryEditor =
             this.waiting[field] = value;
             void this.processQueue();
         },
+        // Author: Mathias Aubry
         async processQueue()
         {
             if (this.busy) return;
@@ -91,6 +100,7 @@ export const EntryEditor =
                 this.busy = false;
             }
         },
+        // Author: Hadrien Chenal
         adjustPlayStat(field, amount)
         {
             this.requestChange(
@@ -98,11 +108,13 @@ export const EntryEditor =
                 field
             );
         },
+        // Author: Hadrien Chenal
         resetPlayStats()
         {
             this.requestChange(0, "plays_count");
             this.requestChange(0, "total_playing_seconds");
         },
+        // Author: Mathias Aubry
         onMinusClick() 
         {
             const current = this.displayed.preferred_group_size;
@@ -113,6 +125,7 @@ export const EntryEditor =
                 this.requestChange(current - 1,"preferred_group_size");
         
         },
+        // Author: Mathias Aubry
         onPlusClick() 
         {
             const current = this.displayed.preferred_group_size;
@@ -129,6 +142,7 @@ export const EntryEditor =
                 this.requestChange(current + 1,"preferred_group_size" );
         },
         
+        // setRating, setStatus, setCategory - Author: Mathias Aubry
         setRating(n) 
         {
             this.requestChange(n, 'my_rating');
@@ -141,7 +155,49 @@ export const EntryEditor =
         {
             this.requestChange(c, 'category');
         },
+        // Author: Rayan Abdelmeguid
+        setComment(c)
+        {
+            this.requestChange(c, 'comment');
+        },
+        // Author: Rayan Abdelmeguid
+        formatSessionDate(date)
+        {
+            return new Date(date).toLocaleString();
+        },
+        // Author: Rayan Abdelmeguid
+        setWinner(index, winner)
+        {
+            const history = this.displayed.play_history.map(
+                (session, i) => i === index
+                    ? { ...session, winner: winner }
+                    : session
+            );
+
+            this.requestChange(history, 'play_history');
+        },
+        // Author: Rayan Abdelmeguid
+        removeSession(index)
+        {
+            const history = this.displayed.play_history.filter(
+                (session, i) => i !== index
+            );
+
+            this.requestChange(history, 'play_history');
+        }
     },
+    // Author: Mathias Aubry
+    computed: {
+        statusLabel()
+        {
+            return { to_play: "To play", played: "Played", loaned: "Loaned" }[this.displayed.status] ?? "-";
+        },
+        categoryLabel()
+        {
+            return { solo: "Solo", friends: "Friends", party: "Party", family: "Family" }[this.displayed.category] ?? "No category";
+        }
+    },
+    // Author: Hadrien Chenal (play_history watcher: Rayan Abdelmeguid)
     watch: {
         'game.plays_count'(value) {
             this.displayed.plays_count = value;
@@ -149,17 +205,29 @@ export const EntryEditor =
         'game.total_playing_seconds'(value) {
             this.displayed.total_playing_seconds = value;
         },
+        'game.play_history'(value) {
+            if (!Object.hasOwn(this.waiting, 'play_history')) {
+                this.displayed.play_history = value ?? [];
+            }
+            this.confirmed.play_history = value ?? [];
+        },
     },
+    // Author: Mathias Aubry (play-stat fields: Hadrien Chenal; comment, play_history, profileId: Rayan Abdelmeguid)
     data() 
     {
         return {
+            profileId: localStorage.getItem(
+                "gamehub_active_profile"
+            ) || "default",
             displayed: {
             status: this.game.status,
             my_rating: this.game.my_rating,
             preferred_group_size: this.game.preferred_group_size,
             category: this.game.category,
+            comment: this.game.comment ?? '',
             plays_count: this.game.plays_count,
             total_playing_seconds: this.game.total_playing_seconds,
+            play_history: this.game.play_history ?? [],
             },
             confirmed: { 
                 status: this.game.status, 
@@ -168,14 +236,18 @@ export const EntryEditor =
                 category: this.game.category,
                 plays_count: this.game.plays_count,
                 total_playing_seconds: this.game.total_playing_seconds,
+                comment: this.game.comment ?? '',
+                play_history: this.game.play_history ?? [],
             },
             errors: { 
                 status: null, 
                 my_rating: null, 
                 preferred_group_size: null, 
                 category: null,
+                comment: null,
                 plays_count: null,
                 total_playing_seconds: null,
+                play_history: null,
             },
             waiting: {},
             busy: false,
@@ -183,9 +255,18 @@ export const EntryEditor =
         };
     },
     
+    // Template - Author: Mathias Aubry (play statistics: Hadrien Chenal; comment and play history: Rayan Abdelmeguid)
     template:
         `
-            <div class="entry-editor" v-if="available">
+            <details class="entry-editor" v-if="available">
+                <summary>
+                    Game Details
+                    <span class="entry-summary">
+                        {{ statusLabel }} · {{categoryLabel}} · {{ displayed.my_rating ? displayed.my_rating + '★' : 'unrated' }} · {{ displayed.plays_count }} {{ displayed.plays_count === 1 ? "play" : "plays" }} 
+                    </span>
+                </summary>
+
+                <div class="entry-editor-body">
                 <div class="play-stats">
                     <span>
                         {{ displayed.plays_count }} {{ displayed.plays_count === 1 ? "play" : "plays" }} ·
@@ -240,7 +321,8 @@ export const EntryEditor =
                     </div>
                     <small class="field-error" v-if="errors.preferred_group_size">{{ errors.preferred_group_size }}</small>
                 </div>
-
+                
+                
                 <div class="editor-field">
                     <div class="stat-adjuster">
                         <span>Times played</span>
@@ -266,8 +348,69 @@ export const EntryEditor =
 
                     <small class="field-error time-stat-error" v-if="errors.total_playing_seconds">{{ errors.total_playing_seconds }}</small>
                 </div>
+                <div class="editor-field">
+                    <label>Comment
+                        <textarea
+                            rows="4"
+                            placeholder="Write your personal comment..."
+                            :value="displayed.comment"
+                            @input="setComment($event.target.value)">
+                        </textarea>
+                    </label>
 
-            </div>
+                    <small class="field-error" v-if="errors.comment">
+                        {{ errors.comment }}
+                    </small>
+                </div>
+
+                <div class="editor-field">
+                    <div class="play-history">
+                        <strong>Last game played</strong>
+
+                        <p v-if="!displayed.play_history.length">
+                            No sessions recorded yet.
+                        </p>
+
+                        <div v-for="session in displayed.play_history.slice(-1)"
+                            :key="displayed.play_history.length - 1"
+                            class="play-session">
+
+                            <strong>
+                                {{ formatSessionDate(session.date) }}
+                            </strong>
+
+                            <div>
+                                Duration:
+                                {{ Math.round(session.duration_seconds / 60) }} min
+                            </div>
+
+                            <div>
+                                Players: {{ session.players ?? '-' }}
+                            </div>
+
+                            <label>Winner
+                                <input type="text"
+                                    placeholder="Winner's name"
+                                    :value="session.winner"
+                                    @input="setWinner(displayed.play_history.length - 1, $event.target.value)">
+                            </label>
+
+                            <button type="button"
+                                    class="secondary"
+                                    @click="removeSession(displayed.play_history.length - 1)">
+                                Delete session
+                            </button>
+                        </div>
+
+                        <small class="field-error" v-if="errors.play_history">
+                            {{ errors.play_history }}
+                        </small>
+                    </div>
+                </div>
+
+                </div>
+
+            </details>
 
         `
 };

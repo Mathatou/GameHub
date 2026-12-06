@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- GameHub - frontend/index.html. Authors: Hadrien Chenal (page layout, search panel, results), Mathias Aubry (notifications, favicons, library bindings), Rayan Abdelmeguid (profile selector) -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -15,6 +16,12 @@
   <main id="app">
     <h1>Board Game Finder</h1>
 
+    <!-- Profile selector - Rayan Abdelmeguid -->
+    <profile-selector
+      @profile-changed="changeProfile">
+    </profile-selector>
+
+    <!-- Notifications - Mathias Aubry -->
     <section id="notifications" aria-live="polite">
       <div
         v-for="notification in lNotifications"
@@ -34,10 +41,11 @@
         @click="dismissNotification(notification.id)">Dismiss</button>
       </div>
     </section>
+    <!-- Search panel - Hadrien Chenal -->
     <section class="panel">
       <div class="source">
-        <label><input type="radio" value="catalog" v-model="source"> Catalog</label>
-        <label><input type="radio" value="library" v-model="source"> My library</label>
+        <label><input type="radio" value="catalog" v-model="source" @change="search"> Catalog</label>
+        <label><input type="radio" value="library" v-model="source" @change="search"> My library</label>
       </div>
       <div class="source">
         <label><input type="checkbox" v-model="includeHidden" @change="search"> Show hidden games</label>
@@ -60,8 +68,9 @@
       <template v-else>No game matches these criteria.</template>
     </div>
 
+    <!-- Results - Hadrien Chenal (library props and events: Mathias Aubry; profile key: Rayan Abdelmeguid) -->
     <ul id="results">
-      <game-card v-for="game in games" :key="game.id" :game="game"
+      <game-card v-for="game in games" :key="activeProfile + '-' + game.id" :game="game"
                  :in-library="libraryIds.has(game.id)"
                  :pending="pendingIds.has(game.id)"
                  :library-ready="libraryReady"

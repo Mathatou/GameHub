@@ -233,10 +233,7 @@ button:disabled {
 
 
 .entry-editor {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     flex-basis: 100%;
-    gap: 16px;
     padding: 16px;
     background: #f8f9fc;
     border: 1px solid #e1e4ec;
@@ -261,7 +258,9 @@ button:disabled {
     gap: 8px;
 }
 
-.entry-editor select {
+.entry-editor select,
+.entry-editor textarea,
+.entry-editor input[type="text"] {
     width: 100%;
     min-height: 38px;
     padding: 8px 10px;
@@ -270,6 +269,12 @@ button:disabled {
     background: #fff;
     color: inherit;
     font: inherit;
+}
+
+.entry-editor textarea {
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 80px;
 }
 
 .field-error {
@@ -363,11 +368,167 @@ button:disabled {
 }
 
 @media (max-width: 480px) {
-    .entry-editor {
+    .entry-editor-body {
         grid-template-columns: 1fr;
     }
 
     .editor-field.time-stat-field {
         grid-template-columns: 1fr;
+    }
+}
+.entry-editor > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+}
+.entry-editor > summary::-webkit-details-marker { display: none; }
+.entry-editor > summary::after {
+    content: "▾";
+    margin-left: auto;
+    transition: transform 0.2s;
+}
+.entry-editor[open] > summary::after { transform: rotate(180deg); }
+.entry-summary { font-weight: normal; opacity: 0.7; }
+.entry-editor-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.play-history {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.play-session {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid #c8ccda;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 13px;
+}
+.play-session input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    height: 32px;
+    padding: 5px 8px;
+    font-size: 13px;
+}
+.profile-sidebar {
+    position: fixed;
+    top: 130px;
+    left: max(16px, calc(50% - 610px));
+    width: 180px;
+    padding: 15px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .1);
+    box-sizing: border-box;
+    max-height: calc(100vh - 150px);
+    overflow-y: auto;
+}
+
+.profile-sidebar h3 {
+    margin: 0 0 15px;
+}
+
+.profile-row {
+    margin-bottom: 8px;
+}
+
+.profile-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.profile-item {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    background: #f1f1f5;
+    color: #222;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.profile-item.active {
+    background: #e4e9ff;
+    border-color: #3955db;
+    color: #3955db;
+}
+
+.profile-add {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    background: white;
+    color: #3955db;
+    border: 1px dashed #3955db;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.profile-edit,
+.profile-delete {
+    flex-shrink: 0;
+    width: 26px;
+    height: 32px;
+    padding: 0;
+    background: transparent;
+    font-size: 19px;
+}
+
+.profile-edit {
+    color: #6b7280;
+}
+
+.profile-delete {
+    color: #d64545;
+}
+
+.profile-edit:hover {
+    background: #e4e9ff;
+}
+
+.profile-delete:hover {
+    background: #ffdbd6;
+}
+
+.profile-name-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid #3955db;
+    border-radius: 6px;
+    background: #fff;
+    color: #222;
+    font: inherit;
+}
+
+.profile-name-input:focus {
+    background: #e4e9ff;
+    outline: 1px solid #3955db;
+}
+
+@media (max-width: 1240px) {
+    .profile-sidebar {
+        position: static;
+        width: 100%;
+        margin-bottom: 16px;
+        max-height: none;
     }
 }

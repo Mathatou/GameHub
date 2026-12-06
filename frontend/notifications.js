@@ -1,3 +1,8 @@
+/*
+ * GameHub - frontend/notifications.js
+ * Notification system: queue, merging, auto-dismiss with countdown, sticky notifications.
+ * Author: Mathias Aubry
+ */
 export {
   addNotification,
   dismissNotification,

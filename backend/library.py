@@ -1,7 +1,14 @@
+# GameHub - backend/library.py
+# Model of the user's library (data/library.json): storage, validation rules and tests.
+# Authors: Mathias Aubry (library model: read/write, add/remove, update_entry validation, tests),
+#          Hadrien Chenal (play tracking: toggle_play, play statistics fields),
+#          Rayan Abdelmeguid (comment, play history, per-profile storage)
 from pathlib import Path
 from typing import TypedDict
 import json
 import time
+from datetime import datetime
+from .profiles import get_profile_file
 
 
 
@@ -9,34 +16,48 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 LIBRARY_FILE = BASE_DIR / "data" / "library.json"
 CATEGORIES = ['family', 'friends', 'solo', 'party']
 STATUS = ['to_play', 'played', 'loaned']
+# Data types - PlaySession: Rayan Abdelmeguid; GameEntry/GameEntryUpdate: Mathias Aubry (play-stat fields: Hadrien Chenal, comment/play_history: Rayan Abdelmeguid)
+class PlaySession(TypedDict):
+    date: str
+    duration_seconds: int
+    players: int | None
+    winner: str
 class GameEntry(TypedDict):
     status: str
     preferred_group_size: int | None
     my_rating: int | None
     category: str | None
+    comment: str
     plays_count: int
     total_playing_seconds: int
     playing_since: float | None
+    play_history: list[PlaySession]
 
 class GameEntryUpdate(TypedDict, total=False):
     status: str
     preferred_group_size: int
     my_rating: int
     category: str
+    comment: str
     plays_count: int
     total_playing_seconds: int
+    play_history: list[PlaySession]
 
 Library = dict[int, GameEntry]
+# Default entry - Mathias Aubry, Hadrien Chenal, Rayan Abdelmeguid
 DEFAULT_ENTRY = {
     "status": "to_play",
     "preferred_group_size": None,
     "my_rating": None,
     "category": None,
+    "comment": "",
     "plays_count": 0,
     "total_playing_seconds": 0,
     "playing_since": None,
+    "play_history": [],
 }
 
+# Exceptions - Author: Mathias Aubry (GameCurrentlyPlayingError: Hadrien Chenal)
 class LibraryError(Exception):
     pass
 # The entry is not found in lib
@@ -51,10 +72,14 @@ class InvalidEntryError(LibraryError):
 class GameCurrentlyPlayingError(LibraryError):
     pass
 
+
+# Author: Mathias Aubry; per-profile path: Rayan Abdelmeguid; default-field merge: Hadrien Chenal
 # read the library from disk
 def read_lib() -> Library:
-    if LIBRARY_FILE.exists():
-        data = json.loads(LIBRARY_FILE.read_text())
+    library_file = get_profile_file(LIBRARY_FILE)
+
+    if library_file.exists():
+        data = json.loads(library_file.read_text())
         return {
             int(key): {**DEFAULT_ENTRY, **value}
             for key, value in data.items()
@@ -62,12 +87,19 @@ def read_lib() -> Library:
     return {}
 
     
+# Author: Mathias Aubry; per-profile path: Rayan Abdelmeguid
 # write the library to disk
-def write_lib(pDict: Library) -> None :
-    if not LIBRARY_FILE.parent.exists():
-        LIBRARY_FILE.parent.mkdir(parents=True)
-    LIBRARY_FILE.write_text(json.dumps(pDict))
+def write_lib(pDict: Library) -> None:
+    library_file = get_profile_file(LIBRARY_FILE)
 
+    library_file.parent.mkdir(
+        parents=True, exist_ok=True
+    )
+
+    library_file.write_text(json.dumps(pDict))
+    
+
+# Author: Mathias Aubry
 #add entry pEntry to library
 def add_to_lib(pIDtoAdd : int) -> GameEntry:
     lib = read_lib()
@@ -79,6 +111,7 @@ def add_to_lib(pIDtoAdd : int) -> GameEntry:
     write_lib(lib)
     return lib[pIDtoAdd]
 
+# Author: Mathias Aubry (active play session check: Hadrien Chenal)
 # remove entry at ID pID from library
 def remove_from_lib(pID: int) -> int:
     lib = read_lib()
@@ -94,6 +127,7 @@ def remove_from_lib(pID: int) -> int:
         raise IDNotFoundInLibraryError(f"Entry {pID} does not exist in library")
 
 
+# Author: Hadrien Chenal (play history recording: Rayan Abdelmeguid)
 def toggle_play(pID: int) -> GameEntry:
     lib = read_lib()
     if pID not in lib:
@@ -106,12 +140,26 @@ def toggle_play(pID: int) -> GameEntry:
         elapsed_seconds = max(0, round(time.time() - entry["playing_since"]))
         entry["plays_count"] += 1
         entry["total_playing_seconds"] += elapsed_seconds
+        session = {
+            "date": datetime.fromtimestamp(
+                entry["playing_since"]
+            ).isoformat(timespec="seconds"),
+            "duration_seconds": elapsed_seconds,
+            "players": entry["preferred_group_size"],
+            "winner": "",
+        }
+
+        entry["play_history"] = [
+            *entry["play_history"],
+            session
+        ]
         entry["playing_since"] = None
 
     write_lib(lib)
     return entry
 
 
+# Author: Mathias Aubry (play-stat validation: Hadrien Chenal; comment and play history validation: Rayan Abdelmeguid)
 # update entry at ID pID with pUpdatedEntry
 def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEntryUpdate) -> GameEntry:
     # the entry must be a dict because it could cause errors with set cast
@@ -131,8 +179,10 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
         "preferred_group_size",
         "my_rating",
         "category",
+        "comment",
         "plays_count",
         "total_playing_seconds",
+        "play_history",
     }
     if not set(pUpdatedEntry).issubset(allowed_keys):
         raise InvalidEntryError(
@@ -157,6 +207,10 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
     if category is not None :
         if type(category) is not str or category not in CATEGORIES:
             raise InvalidEntryError(f"Invalid category {category} for entry {pID}. Must be a string and one of {CATEGORIES}.")
+    comment = pUpdatedEntry.get("comment")
+    if comment is not None:
+        if type(comment) is not str:
+            raise InvalidEntryError(f"Invalid comment {comment!r} for entry {pID}. Must be a string.")
     plays_count = pUpdatedEntry.get("plays_count")
     if plays_count is not None:
         if type(plays_count) is not int or plays_count < 0:
@@ -171,11 +225,51 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
                 f"Invalid total playing time {total_playing_seconds!r} "
                 f"for entry {pID}. Must be a non-negative integer."
             )
+    play_history = pUpdatedEntry.get("play_history")
 
+    if play_history is not None:
+        if type(play_history) is not list:
+            raise InvalidEntryError(
+                "Play history must be a list."
+            )
+
+        for session in play_history:
+            if type(session) is not dict:
+                raise InvalidEntryError(
+                    "Invalid play session."
+                )
+
+            if type(session.get("winner")) is not str:
+                raise InvalidEntryError(
+                    "Winner must be a string."
+                )
+
+            players = session.get("players")
+            if players is not None:
+                if type(players) is not int or not (
+                    pPlayerRange[0] <= players <= pPlayerRange[1]
+                ):
+                    raise InvalidEntryError(
+                        "Invalid number of players."
+                    )
+
+            duration = session.get("duration_seconds")
+            if type(duration) is not int or duration < 0:
+                raise InvalidEntryError(
+                    "Invalid session duration."
+                )
+
+            try:
+                datetime.fromisoformat(session.get("date"))
+            except (ValueError, TypeError):
+                raise InvalidEntryError(
+                    "Invalid session date."
+            )
     lib[pID].update(pUpdatedEntry)
     write_lib(lib)
     return lib[pID]
 
+# Author: Mathias Aubry
 # get entry at ID pID
 def get_entry(pID: int) -> GameEntry:
     lib = read_lib()
@@ -184,6 +278,7 @@ def get_entry(pID: int) -> GameEntry:
     else:
         raise IDNotFoundInLibraryError(f"Entry {pID} does not exist in library")
 
+# Author: Mathias Aubry
 # Adds the library data to the records if the record's ID is in the library. 
 # This is used for merging the library data and the game catalog data into another dict.
 def join_records_and_library(records: list[dict],pLib: dict) -> list[dict]:
@@ -193,11 +288,13 @@ def join_records_and_library(records: list[dict],pLib: dict) -> list[dict]:
         if record["id"] in pLib
     ]
 
+# Author: Mathias Aubry
 def clean_library() -> None:
     if LIBRARY_FILE.exists():
         LIBRARY_FILE.unlink()
 
 
+# Tests for the library model - Author: Mathias Aubry - generated by an AI tool
 def main():
     clean_library()
 
@@ -213,9 +310,11 @@ def main():
         "preferred_group_size": None,
         "my_rating": None,
         "category": None,
+        "comment": "",
         "plays_count": 0,
         "total_playing_seconds": 0,
         "playing_since": None,
+        "play_history": [],
     }
 
     def reset_entry():
@@ -332,9 +431,11 @@ def main():
             "preferred_group_size": 3,
             "my_rating": 5,
             "category": "friends",
+            "comment": "",
             "plays_count": 0,
             "total_playing_seconds": 0,
             "playing_since": None,
+            "play_history": [],
         }
 
         if get_entry(test_id) != expected:
