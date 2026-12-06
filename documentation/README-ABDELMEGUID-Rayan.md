@@ -5,7 +5,7 @@ Author: Rayan Abdelmeguid (xabdelr00)
 This document describes my contributions to GameHub: profile management,
 independent libraries, personal comments and the latest game session display.
 It explains the GUI controls, frontend-to-backend data flow, persistent
-storage, user feedback and instructions for running the application.
+storage.
 
 ## 1. Feature overview
 
@@ -147,22 +147,7 @@ or by other team members. My changes extend these existing components.
 Personal contributions should be identified by authorship comments in the
 submitted source files.
 
-## 7. User testing and feedback
-
-A friend tested the application as an end-user and provided feedback on the
-profile management and game session features. The following changes were
-made in response:
-
-- Duplicate names: added name validation.
-- Server unavailable: added checks for profile operations and notifications.
-- Crowded play history: replaced the full list with the latest session.
-- Profile deletion: extended deletion to remove associated data.
-
-The main lessons were to keep the interface simple, avoid displaying failed
-operations as successful, and manage the entire lifecycle of profile data.
-A complete second external-user test after the corrections is not documented.
-
-## 8. AI assistance
+## 7. AI assistance
 
 Ai was used to, suggest and refinecode, troubleshoot integration issues and 
 improve the interface following user feedback. The suggestions were adapted 
