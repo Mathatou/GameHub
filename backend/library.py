@@ -2,6 +2,8 @@ from pathlib import Path
 from typing import TypedDict
 import json
 import time
+from datetime import datetime
+from .profiles import get_profile_file
 
 
 
@@ -9,22 +11,31 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 LIBRARY_FILE = BASE_DIR / "data" / "library.json"
 CATEGORIES = ['family', 'friends', 'solo', 'party']
 STATUS = ['to_play', 'played', 'loaned']
+class PlaySession(TypedDict):
+    date: str
+    duration_seconds: int
+    players: int | None
+    winner: str
 class GameEntry(TypedDict):
     status: str
     preferred_group_size: int | None
     my_rating: int | None
     category: str | None
+    comment: str
     plays_count: int
     total_playing_seconds: int
     playing_since: float | None
+    play_history: list[PlaySession]
 
 class GameEntryUpdate(TypedDict, total=False):
     status: str
     preferred_group_size: int
     my_rating: int
     category: str
+    comment: str
     plays_count: int
     total_playing_seconds: int
+    play_history: list[PlaySession]
 
 Library = dict[int, GameEntry]
 DEFAULT_ENTRY = {
@@ -32,9 +43,11 @@ DEFAULT_ENTRY = {
     "preferred_group_size": None,
     "my_rating": None,
     "category": None,
+    "comment": "",
     "plays_count": 0,
     "total_playing_seconds": 0,
     "playing_since": None,
+    "play_history": [],
 }
 
 class LibraryError(Exception):
@@ -51,10 +64,13 @@ class InvalidEntryError(LibraryError):
 class GameCurrentlyPlayingError(LibraryError):
     pass
 
+
 # read the library from disk
 def read_lib() -> Library:
-    if LIBRARY_FILE.exists():
-        data = json.loads(LIBRARY_FILE.read_text())
+    library_file = get_profile_file(LIBRARY_FILE)
+
+    if library_file.exists():
+        data = json.loads(library_file.read_text())
         return {
             int(key): {**DEFAULT_ENTRY, **value}
             for key, value in data.items()
@@ -63,10 +79,15 @@ def read_lib() -> Library:
 
     
 # write the library to disk
-def write_lib(pDict: Library) -> None :
-    if not LIBRARY_FILE.parent.exists():
-        LIBRARY_FILE.parent.mkdir(parents=True)
-    LIBRARY_FILE.write_text(json.dumps(pDict))
+def write_lib(pDict: Library) -> None:
+    library_file = get_profile_file(LIBRARY_FILE)
+
+    library_file.parent.mkdir(
+        parents=True, exist_ok=True
+    )
+
+    library_file.write_text(json.dumps(pDict))
+    
 
 #add entry pEntry to library
 def add_to_lib(pIDtoAdd : int) -> GameEntry:
@@ -106,6 +127,19 @@ def toggle_play(pID: int) -> GameEntry:
         elapsed_seconds = max(0, round(time.time() - entry["playing_since"]))
         entry["plays_count"] += 1
         entry["total_playing_seconds"] += elapsed_seconds
+        session = {
+            "date": datetime.fromtimestamp(
+                entry["playing_since"]
+            ).isoformat(timespec="seconds"),
+            "duration_seconds": elapsed_seconds,
+            "players": entry["preferred_group_size"],
+            "winner": "",
+        }
+
+        entry["play_history"] = [
+            *entry["play_history"],
+            session
+        ]
         entry["playing_since"] = None
 
     write_lib(lib)
@@ -131,8 +165,10 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
         "preferred_group_size",
         "my_rating",
         "category",
+        "comment",
         "plays_count",
         "total_playing_seconds",
+        "play_history",
     }
     if not set(pUpdatedEntry).issubset(allowed_keys):
         raise InvalidEntryError(
@@ -157,6 +193,10 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
     if category is not None :
         if type(category) is not str or category not in CATEGORIES:
             raise InvalidEntryError(f"Invalid category {category} for entry {pID}. Must be a string and one of {CATEGORIES}.")
+    comment = pUpdatedEntry.get("comment")
+    if comment is not None:
+        if type(comment) is not str:
+            raise InvalidEntryError(f"Invalid comment {comment!r} for entry {pID}. Must be a string.")
     plays_count = pUpdatedEntry.get("plays_count")
     if plays_count is not None:
         if type(plays_count) is not int or plays_count < 0:
@@ -171,7 +211,46 @@ def update_entry(pID: int, pPlayerRange : tuple[int, int], pUpdatedEntry: GameEn
                 f"Invalid total playing time {total_playing_seconds!r} "
                 f"for entry {pID}. Must be a non-negative integer."
             )
+    play_history = pUpdatedEntry.get("play_history")
 
+    if play_history is not None:
+        if type(play_history) is not list:
+            raise InvalidEntryError(
+                "Play history must be a list."
+            )
+
+        for session in play_history:
+            if type(session) is not dict:
+                raise InvalidEntryError(
+                    "Invalid play session."
+                )
+
+            if type(session.get("winner")) is not str:
+                raise InvalidEntryError(
+                    "Winner must be a string."
+                )
+
+            players = session.get("players")
+            if players is not None:
+                if type(players) is not int or not (
+                    pPlayerRange[0] <= players <= pPlayerRange[1]
+                ):
+                    raise InvalidEntryError(
+                        "Invalid number of players."
+                    )
+
+            duration = session.get("duration_seconds")
+            if type(duration) is not int or duration < 0:
+                raise InvalidEntryError(
+                    "Invalid session duration."
+                )
+
+            try:
+                datetime.fromisoformat(session.get("date"))
+            except (ValueError, TypeError):
+                raise InvalidEntryError(
+                    "Invalid session date."
+            )
     lib[pID].update(pUpdatedEntry)
     write_lib(lib)
     return lib[pID]
@@ -213,9 +292,11 @@ def main():
         "preferred_group_size": None,
         "my_rating": None,
         "category": None,
+        "comment": "",
         "plays_count": 0,
         "total_playing_seconds": 0,
         "playing_since": None,
+        "play_history": [],
     }
 
     def reset_entry():
@@ -332,9 +413,11 @@ def main():
             "preferred_group_size": 3,
             "my_rating": 5,
             "category": "friends",
+            "comment": "",
             "plays_count": 0,
             "total_playing_seconds": 0,
             "playing_since": None,
+            "play_history": [],
         }
 
         if get_entry(test_id) != expected:

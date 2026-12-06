@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+from .profiles import get_profile_file
 
 
 PREFERENCES_FILE = Path(__file__).resolve().parent.parent / "data" / "game_preferences.json"
@@ -10,9 +11,13 @@ class InvalidPreferencesError(Exception):
 
 
 def read_preferences() -> dict[int, dict[str, bool]]:
-    if not PREFERENCES_FILE.exists():
+    preferences_file = get_profile_file(PREFERENCES_FILE)
+
+    if not preferences_file.exists():
         return {}
-    data = json.loads(PREFERENCES_FILE.read_text())
+
+    data = json.loads(preferences_file.read_text())
+
     return {int(key): value for key, value in data.items()}
 
 
@@ -32,6 +37,11 @@ def update_preferences(game_id: int, changes: dict) -> dict[str, bool]:
     current.update(changes)
     preferences[game_id] = current
 
-    PREFERENCES_FILE.parent.mkdir(parents=True, exist_ok=True)
-    PREFERENCES_FILE.write_text(json.dumps(preferences))
+    preferences_file = get_profile_file(PREFERENCES_FILE)
+
+    preferences_file.parent.mkdir(
+        parents=True, exist_ok=True
+    )
+
+    preferences_file.write_text(json.dumps(preferences))
     return current
