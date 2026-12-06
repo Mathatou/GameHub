@@ -1,5 +1,5 @@
 import { notify } from "./notifications.js";
-import { createProfile, deleteProfile } from "./api.js";
+import { createProfile, deleteProfile, getLibrary  } from "./api.js";
 export const ProfileSelector = {
     emits: ["profile-changed"],
 
@@ -77,26 +77,46 @@ export const ProfileSelector = {
 
                 this.profiles.push(profile);
                 this.selectProfile(profile.id);
-                this.startRename(profile);
+                this.profileBusy = false;
+                await this.startRename(profile);
 
             } finally {
                 this.profileBusy = false;
             }
         },
 
-        startRename(profile) {
-            this.editingProfile = profile.id;
+        async startRename(profile) {
+            if (this.profileBusy) return;
 
-            this.$nextTick(() => {
-                const input = this.$el.querySelector(
-                    ".profile-name-input"
-                );
+            this.profileBusy = true;
 
-                if (input) {
-                    input.focus();
-                    input.select();
+            try {
+                const receipt = await getLibrary();
+
+                if (!receipt.ok) {
+                    notify(
+                        "Unable to rename profile. Server unavailable.",
+                        "error"
+                    );
+                    return;
                 }
-            });
+
+                this.editingProfile = profile.id;
+
+                this.$nextTick(() => {
+                    const input = this.$el.querySelector(
+                        ".profile-name-input"
+                    );
+
+                    if (input) {
+                        input.focus();
+                        input.select();
+                    }
+                });
+
+            } finally {
+                this.profileBusy = false;
+            }
         },
 
         renameProfile(profile, value) {
@@ -215,6 +235,7 @@ export const ProfileSelector = {
 
                     <button
                         class="profile-edit"
+                        :disabled="profileBusy"
                         title="Rename profile"
                         aria-label="Rename profile"
                         @click="startRename(profile)"

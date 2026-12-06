@@ -326,7 +326,7 @@ export const EntryEditor =
 
                 <div class="editor-field">
                     <div class="play-history">
-                        <strong>Play history</strong>
+                        <strong>Last game played</strong>
 
                         <p v-if="!displayed.play_history.length">
                             No sessions recorded yet.
